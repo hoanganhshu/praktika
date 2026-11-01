@@ -1,0 +1,97 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Widget Preview related
+.widget_preview/
+
+# Local reverse-engineering, generated comparisons, and large training data
+/.apk_analysis/
+/_MuseTalk_ref/
+/lina_training/
+/tools/
+/tool/
+/stitch_out/
+/tmp_video_review/
+/tmp_v5_review/
+/.codex-video-review/
+
+# Reference APK binaries are reproducible inputs and too large for source Git
+/reference_apks/*.apk
+
+# Local media captures and generated evidence
+/*.mp4
+/*.pdf
+/*.tsv
+/*.html
+
+# Research/reference material not required to build the app
+/assets/avatar-concepts/
+/assets/character/
+/avatar-lab/
+/backup_compose/
+/docs/
+/reference_apks/
+/training_guides/
+/ui-color-styles/
+/models/
+/_check_transcripts.py
+/evaluate_checkpoints.py
+/musetalk_colab_train_one_cell.py
+/LINA_LITE_SYNC_PLAN.md
+/MuseTalk_GPU_SETUP_VI.md
+/MuseTalk_TROUBLESHOOTING_VI.md
+/PROJECT_COMPARISON_REPORT_VI.md
+/praktika-*.png
+
+# Platform shells not used by this Android-focused source backup
+/ios/
+/linux/
+/macos/
+/web/
+/windows/
+
+# Kotlin/Gradle transient files
+/android/.kotlin/

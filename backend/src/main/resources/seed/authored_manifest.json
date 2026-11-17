@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "seeds": [
+    "seed/zh_vi_hsk1_starter.json",
+    "seed/zh_vi_hsk1_numbers.json",
+    "seed/zh_vi_hsk1_how_are_you.json",
+    "seed/zh_vi_hsk1_category_catalog.json"
+  ]
+}

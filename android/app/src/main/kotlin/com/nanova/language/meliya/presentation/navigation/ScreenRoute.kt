@@ -1,0 +1,42 @@
+package com.nanova.language.meliya.presentation.navigation
+
+object ScreenRoute {
+    const val Startup = "startup"
+    const val Login = "login"
+    const val LanguageSelection = "language_selection"
+    const val OnboardingFlow = "onboarding_flow"
+    const val TutorSelection = "tutor_selection"
+    const val Home = "home"
+    const val LearnMap = Home
+    const val Lesson = "lesson"
+    const val Practice = "practice"
+    const val AvatarTutor = "avatar_tutor?mode={mode}&scenario={scenario}&topic={topic}"
+
+    fun avatarTutor(mode: String, scenario: String? = null, topic: String? = null): String =
+        "avatar_tutor?mode=${android.net.Uri.encode(mode)}&scenario=${android.net.Uri.encode(scenario.orEmpty())}&topic=${android.net.Uri.encode(topic.orEmpty())}"
+    const val UserProfile = "user_profile"
+    const val Settings = "settings"
+    const val Notifications = "notifications"
+    const val AppLanguage = "app_language"
+    const val NativeLanguage = "native_language"
+    const val Vocabulary = "vocabulary"
+    const val TodayFlashcard = "today_flashcard"
+    const val AdjustPlan = "adjust_plan"
+    const val DayStreak = "day_streak"
+    const val Premium = "premium"
+    const val WordOfDay = "word_of_day"
+    const val CompletedLessons = "completed_lessons"
+    const val PracticeCollections = "practice_collections"
+    const val PracticeCollectionDetails = "practice_collection/{collectionId}"
+    fun practiceCollectionDetails(collectionId: String) = "practice_collection/${android.net.Uri.encode(collectionId)}"
+    const val VocabularyDeck = "vocabulary_deck/{deckId}"
+    fun vocabularyDeck(deckId: String = "topic_fitness") = "vocabulary_deck/${android.net.Uri.encode(deckId)}"
+    const val Pronunciation = "pronunciation/{deckId}"
+    fun pronunciation(deckId: String) = "pronunciation/${android.net.Uri.encode(deckId)}"
+    const val Handwriting = "handwriting/{deckId}"
+    fun handwriting(deckId: String) = "handwriting/${android.net.Uri.encode(deckId)}"
+    const val FlashcardQuiz = "flashcard_quiz/{deckId}"
+    fun flashcardQuiz(deckId: String) = "flashcard_quiz/${android.net.Uri.encode(deckId)}"
+    const val DictionaryWord = "dictionary/{wordId}"
+    fun dictionaryWord(wordId: String) = "dictionary/${android.net.Uri.encode(wordId)}"
+}

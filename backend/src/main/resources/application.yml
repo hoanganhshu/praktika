@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: meliya-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/meliya}
+    username: ${DB_USERNAME:meliya}
+    password: ${DB_PASSWORD:meliya_local}
+  flyway:
+    enabled: true
+    validate-migration-naming: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+meliya:
+  admin:
+    token: ${MELIYA_ADMIN_TOKEN:}
+  gemini:
+    api-key: ${MELIYA_GEMINI_API_KEY:}
+    chat-model: ${MELIYA_GEMINI_CHAT_MODEL:gemini-flash-lite-latest}
+    tts-model: ${MELIYA_GEMINI_TTS_MODEL:gemini-2.5-flash-preview-tts}
+  tts:
+    provider: ${MELIYA_TTS_PROVIDER:disabled}
+    output-dir: ${MELIYA_TTS_OUTPUT_DIR:./build/tts-cache}
+  media:
+    # Development only. In production this points to an approved mounted media root or is replaced by CDN URLs.
+    root: ${MELIYA_MEDIA_ROOT:}
+    # Third-party source audio is metadata/reference-only by default and must never be exposed publicly without rights approval.
+    allow-external-source-audio: ${MELIYA_ALLOW_EXTERNAL_SOURCE_AUDIO:false}
+    # In production set this to https://cdn.meliya.app. The local adapter stores files below root.
+    cdn-base-url: ${MELIYA_CDN_BASE_URL:}
+    image-import-root: ${MELIYA_IMAGE_IMPORT_ROOT:./build/image-import}
+    object-root: ${MELIYA_OBJECT_ROOT:./build/object-storage}
+  workers:
+    enabled: ${MELIYA_WORKERS_ENABLED:true}
+    image-import-delay-ms: ${MELIYA_IMAGE_IMPORT_DELAY_MS:2000}
+  import:
+    enabled: ${DATA_IMPORT_ENABLED:false}
+    root: ${DATA_IMPORT_ROOT:}
+    praktika-curriculum-root: ${PRAKTIKA_CURRICULUM_IMPORT_ROOT:}
+    praktika-activity-content-root: ${PRAKTIKA_ACTIVITY_CONTENT_IMPORT_ROOT:}
+    hsk-vocabulary-root: ${HSK_VOCABULARY_IMPORT_ROOT:}
+    authored-seed: ${AUTHORED_SEED_IMPORT:false}
+    exit-when-finished: ${DATA_IMPORT_EXIT:true}

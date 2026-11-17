@@ -1,0 +1,768 @@
+{
+  "id": "10000000-0000-4000-8000-000000000001",
+  "courseId": "10000000-0000-4000-8000-000000000001",
+  "languageName": "Chinese",
+  "studyLanguage": "zh",
+  "currentLevel": "HSK_1",
+  "targetLevel": "HSK_1",
+  "status": "ACTIVE",
+  "isVip": false,
+  "categories": [
+    {
+      "id": "hsk1-c01",
+      "name": "Làm quen và tự giới thiệu",
+      "description": "Chào hỏi, nói tên và thông tin cá nhân cơ bản.",
+      "displayOrder": 1,
+      "status": "IN_PROGRESS",
+      "units": [
+        {
+          "id": "hsk1-c01-lesson-01",
+          "name": "Xin chào!",
+          "subtitle": "Bài 1 · Làm quen và tự giới thiệu",
+          "description": "Chào, cảm ơn và tạm biệt một người mới gặp.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "IN_PROGRESS",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c01-lesson-02",
+          "name": "Bạn khỏe không?",
+          "subtitle": "Bài 2 · Làm quen và tự giới thiệu",
+          "description": "Nói tên của mình và nhận ra cách hỏi tên.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c01-lesson-03",
+          "name": "Làm quen với bạn mới",
+          "subtitle": "Bài 3 · Làm quen và tự giới thiệu",
+          "description": "Nói rằng bạn vui khi được làm quen với một người bạn.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c01-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 3 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Làm quen và tự giới thiệu”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c02",
+      "name": "Gia đình và sinh hoạt hằng ngày",
+      "description": "Nói về gia đình, một ngày của bạn, việc học và sở thích cơ bản.",
+      "displayOrder": 2,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c02-lesson-01",
+          "name": "Gia đình của tôi",
+          "subtitle": "Bài 1 · Gia đình và sinh hoạt hằng ngày",
+          "description": "Giới thiệu những thành viên cơ bản trong gia đình.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c02-lesson-02",
+          "name": "Một ngày của tôi",
+          "subtitle": "Bài 2 · Gia đình và sinh hoạt hằng ngày",
+          "description": "Nói các mốc thời gian quen thuộc trong một ngày.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c02-lesson-03",
+          "name": "Học tập và công việc",
+          "subtitle": "Bài 3 · Gia đình và sinh hoạt hằng ngày",
+          "description": "Nói đơn giản về việc học, đi làm và đồ dùng hằng ngày.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c02-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 3 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Gia đình và sinh hoạt hằng ngày”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c03",
+      "name": "Thời gian, ngày tháng và lịch hẹn",
+      "description": "Hỏi giờ, nói ngày tháng và hẹn một thời điểm đơn giản.",
+      "displayOrder": 3,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c03-lesson-01",
+          "name": "Ngày nào và thứ mấy?",
+          "subtitle": "Bài 1 · Thời gian, ngày tháng và lịch hẹn",
+          "description": "Hỏi và trả lời ngày, tháng, năm, thứ trong tuần.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c03-lesson-02",
+          "name": "Trước hay sau?",
+          "subtitle": "Bài 2 · Thời gian, ngày tháng và lịch hẹn",
+          "description": "Nói về thời điểm trước và sau hiện tại.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c03-lesson-03",
+          "name": "Mấy giờ rồi?",
+          "subtitle": "Bài 3 · Thời gian, ngày tháng và lịch hẹn",
+          "description": "Hỏi giờ và nói một khoảng thời gian ngắn.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c03-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 3 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Thời gian, ngày tháng và lịch hẹn”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c04",
+      "name": "Ăn uống và gọi món cơ bản",
+      "description": "Gọi đồ ăn, đồ uống và nói điều mình thích hoặc không thích.",
+      "displayOrder": 4,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c04-lesson-01",
+          "name": "Đồ uống và món chính",
+          "subtitle": "Bài 1 · Ăn uống và gọi món cơ bản",
+          "description": "Gọi các đồ uống và món ăn quen thuộc.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c04-lesson-02",
+          "name": "Món bạn muốn ăn",
+          "subtitle": "Bài 2 · Ăn uống và gọi món cơ bản",
+          "description": "Nói món ăn và sở thích ăn uống đơn giản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c04-lesson-03",
+          "name": "Ở quán ăn",
+          "subtitle": "Bài 3 · Ăn uống và gọi món cơ bản",
+          "description": "Gọi món, gọi đồ uống và phản hồi nhu cầu cơ bản tại quán ăn.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c04-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 3 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Ăn uống và gọi món cơ bản”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c05",
+      "name": "Nhà ở và địa điểm quen thuộc",
+      "description": "Nói mình ở đâu và hỏi về các địa điểm quen thuộc gần đó.",
+      "displayOrder": 5,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c05-lesson-01",
+          "name": "Nhà của tôi",
+          "subtitle": "Bài 1 · Nhà ở và địa điểm quen thuộc",
+          "description": "Nói về nhà và phòng ở cơ bản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c05-lesson-02",
+          "name": "Trong tòa nhà",
+          "subtitle": "Bài 2 · Nhà ở và địa điểm quen thuộc",
+          "description": "Mô tả các vị trí trong tòa nhà.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c05-lesson-03",
+          "name": "Ở trong nhà",
+          "subtitle": "Bài 3 · Nhà ở và địa điểm quen thuộc",
+          "description": "Nói thao tác và vị trí quen thuộc trong nhà.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c05-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 3 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Nhà ở và địa điểm quen thuộc”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c06",
+      "name": "Di chuyển và chỉ đường đơn giản",
+      "description": "Hỏi đường, nói đi đến đâu và sử dụng phương tiện cơ bản.",
+      "displayOrder": 6,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c06-lesson-01",
+          "name": "Bạn đi bằng gì?",
+          "subtitle": "Bài 1 · Di chuyển và chỉ đường đơn giản",
+          "description": "Nói phương tiện và điểm khởi hành hoặc đến.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c06-lesson-02",
+          "name": "Trên đường đi",
+          "subtitle": "Bài 2 · Di chuyển và chỉ đường đơn giản",
+          "description": "Dùng các từ về lên xe, xuống xe và đường phố.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c06-lesson-03",
+          "name": "Chỉ đường",
+          "subtitle": "Bài 3 · Di chuyển và chỉ đường đơn giản",
+          "description": "Chỉ các hướng cơ bản và khoảng cách.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c06-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 3 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Di chuyển và chỉ đường đơn giản”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c07",
+      "name": "Mua sắm, số lượng và giá tiền",
+      "description": "Hỏi giá, số lượng và hoàn thành một giao dịch mua đơn giản.",
+      "displayOrder": 7,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c07-lesson-01",
+          "name": "Số lượng cơ bản",
+          "subtitle": "Bài 1 · Mua sắm, số lượng và giá tiền",
+          "description": "Dùng các số cơ bản khi hỏi hoặc trả lời số lượng.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c07-lesson-02",
+          "name": "Bao nhiêu tiền?",
+          "subtitle": "Bài 2 · Mua sắm, số lượng và giá tiền",
+          "description": "Dùng số lượng, đơn vị tiền và câu hỏi về giá.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c07-lesson-03",
+          "name": "Trong cửa hàng",
+          "subtitle": "Bài 3 · Mua sắm, số lượng và giá tiền",
+          "description": "Hỏi đồ cần mua và nói về cửa hàng.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c07-lesson-04",
+          "name": "Chọn và thanh toán",
+          "subtitle": "Bài 4 · Mua sắm, số lượng và giá tiền",
+          "description": "Thực hiện cuộc mua hàng rất ngắn.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c07-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 4 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Mua sắm, số lượng và giá tiền”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 5,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c08",
+      "name": "Trường học và nơi làm việc",
+      "description": "Nói về trường, lớp, công việc và các hoạt động cơ bản.",
+      "displayOrder": 8,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c08-lesson-01",
+          "name": "Trong lớp học",
+          "subtitle": "Bài 1 · Trường học và nơi làm việc",
+          "description": "Nói về lớp, bài học và kỳ thi.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c08-lesson-02",
+          "name": "Trường và ngôn ngữ",
+          "subtitle": "Bài 2 · Trường học và nơi làm việc",
+          "description": "Nói về trường, ngôn ngữ và kiến thức cơ bản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c08-lesson-03",
+          "name": "Đồ dùng học tập",
+          "subtitle": "Bài 3 · Trường học và nơi làm việc",
+          "description": "Nhận biết dụng cụ và hoạt động học tập thường gặp.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c08-lesson-04",
+          "name": "Hỏi và trả lời",
+          "subtitle": "Bài 4 · Trường học và nơi làm việc",
+          "description": "Hỏi đáp trong lớp hoặc nơi làm việc đơn giản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c08-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 4 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Trường học và nơi làm việc”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 5,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c09",
+      "name": "Cơ thể, sức khỏe và nhờ giúp đỡ",
+      "description": "Nói tình trạng đơn giản, hỏi thăm và yêu cầu hỗ trợ cơ bản.",
+      "displayOrder": 9,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c09-lesson-01",
+          "name": "Bạn có khỏe không?",
+          "subtitle": "Bài 1 · Cơ thể, sức khỏe và nhờ giúp đỡ",
+          "description": "Nói tình trạng sức khỏe rất cơ bản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c09-lesson-02",
+          "name": "Cơ thể và cảm giác",
+          "subtitle": "Bài 2 · Cơ thể, sức khỏe và nhờ giúp đỡ",
+          "description": "Mô tả một số cảm giác hoặc bộ phận cơ bản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c09-lesson-03",
+          "name": "Nhờ giúp đỡ",
+          "subtitle": "Bài 3 · Cơ thể, sức khỏe và nhờ giúp đỡ",
+          "description": "Nhờ hỗ trợ và phản hồi lịch sự cơ bản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c09-lesson-04",
+          "name": "Nghỉ ngơi và liên lạc",
+          "subtitle": "Bài 4 · Cơ thể, sức khỏe và nhờ giúp đỡ",
+          "description": "Khuyên hoặc nói về nghỉ ngơi, liên hệ khi cần.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c09-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 4 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Cơ thể, sức khỏe và nhờ giúp đỡ”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 5,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c10",
+      "name": "Sở thích và thời gian rảnh",
+      "description": "Nói sở thích, hoạt động giải trí và lời mời đơn giản.",
+      "displayOrder": 10,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c10-lesson-01",
+          "name": "Sở thích của bạn",
+          "subtitle": "Bài 1 · Sở thích và thời gian rảnh",
+          "description": "Hỏi và nói sở thích đơn giản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c10-lesson-02",
+          "name": "Lúc rảnh bạn làm gì?",
+          "subtitle": "Bài 2 · Sở thích và thời gian rảnh",
+          "description": "Nói hoạt động giải trí và phản ứng tích cực.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c10-lesson-03",
+          "name": "Giải trí trực tuyến",
+          "subtitle": "Bài 3 · Sở thích và thời gian rảnh",
+          "description": "Nói cơ bản về Internet và bạn bè trực tuyến.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c10-lesson-04",
+          "name": "Bạn nghĩ sao?",
+          "subtitle": "Bài 4 · Sở thích và thời gian rảnh",
+          "description": "Nêu suy nghĩ, mức độ yêu thích hoặc gợi ý đơn giản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c10-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 4 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Sở thích và thời gian rảnh”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 5,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c11",
+      "name": "Thời tiết và kế hoạch gần",
+      "description": "Nói về thời tiết cơ bản và dự định hôm nay hoặc ngày mai.",
+      "displayOrder": 11,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c11-lesson-01",
+          "name": "Thời tiết hôm nay",
+          "subtitle": "Bài 1 · Thời tiết và kế hoạch gần",
+          "description": "Nói về thời tiết bằng câu rất ngắn.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c11-lesson-02",
+          "name": "Mặc gì hôm nay?",
+          "subtitle": "Bài 2 · Thời tiết và kế hoạch gần",
+          "description": "Nói về quần áo và hành động chuẩn bị cơ bản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c11-lesson-03",
+          "name": "Kế hoạch nếu trời đẹp",
+          "subtitle": "Bài 3 · Thời tiết và kế hoạch gần",
+          "description": "Nói dự định và khả năng đơn giản.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c11-lesson-04",
+          "name": "Đổi kế hoạch",
+          "subtitle": "Bài 4 · Thời tiết và kế hoạch gần",
+          "description": "Nói không thể đi hoặc chọn phương án khác.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c11-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 4 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Thời tiết và kế hoạch gần”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 5,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    },
+    {
+      "id": "hsk1-c12",
+      "name": "Trò chuyện xã giao hằng ngày",
+      "description": "Duy trì cuộc nói chuyện ngắn bằng câu hỏi, phản hồi và lời mời quen thuộc.",
+      "displayOrder": 12,
+      "status": "LOCKED",
+      "units": [
+        {
+          "id": "hsk1-c12-lesson-01",
+          "name": "Hỏi để tiếp tục cuộc nói chuyện",
+          "subtitle": "Bài 1 · Trò chuyện xã giao hằng ngày",
+          "description": "Dùng từ để hỏi cơ bản trong hội thoại ngắn.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 1,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c12-lesson-02",
+          "name": "Cái này hay cái kia?",
+          "subtitle": "Bài 2 · Trò chuyện xã giao hằng ngày",
+          "description": "Dùng đại từ chỉ định và lựa chọn trong giao tiếp.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 2,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c12-lesson-03",
+          "name": "Ở đây và xung quanh",
+          "subtitle": "Bài 3 · Trò chuyện xã giao hằng ngày",
+          "description": "Duy trì hội thoại bằng từ chỉ nơi chốn và xác nhận.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 3,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c12-lesson-04",
+          "name": "Phản hồi tự nhiên",
+          "subtitle": "Bài 4 · Trò chuyện xã giao hằng ngày",
+          "description": "Phản hồi và duy trì lượt lời trong cuộc trò chuyện ngắn.",
+          "emoji": "📚",
+          "type": "LESSON",
+          "displayOrder": 4,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 4
+        },
+        {
+          "id": "hsk1-c12-final-communication",
+          "name": "Luyện giao tiếp tổng hợp",
+          "subtitle": "Vận dụng toàn bộ 4 bài trong chủ đề",
+          "description": "Hội thoại tổng hợp cho category “Trò chuyện xã giao hằng ngày”. Nội dung chi tiết sẽ được bổ sung sau.",
+          "emoji": "💬",
+          "type": "COMMUNICATION",
+          "displayOrder": 5,
+          "status": "LOCKED",
+          "progressPercent": 0,
+          "lessonCount": 1
+        }
+      ]
+    }
+  ]
+}

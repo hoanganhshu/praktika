@@ -1,0 +1,67 @@
+{
+  "course": {
+    "id": "10000000-0000-4000-8000-000000000001",
+    "learningLanguage": "zh",
+    "nativeLanguage": "vi",
+    "hskBand": "HSK_1",
+    "title": "Tiếng Trung cơ bản HSK 1",
+    "description": "Bắt đầu nói những câu ngắn dùng trong đời sống hằng ngày.",
+    "displayOrder": 1,
+    "published": true
+  },
+  "categories": [
+    {
+      "id": "11000000-0000-4000-8000-000000000001",
+      "slug": "first-connections",
+      "title": "Làm quen và tự giới thiệu",
+      "description": "Chào hỏi, nói tên và thông tin cá nhân cơ bản.",
+      "displayOrder": 1,
+      "units": [
+        {
+          "id": "12000000-0000-4000-8000-000000000001",
+          "slug": "say-hello",
+          "title": "Nói lời chào đầu tiên",
+          "objective": "Chào một người và tự giới thiệu tên mình.",
+          "displayOrder": 1,
+          "requiredXp": 0,
+          "lessons": [
+            {
+              "id": "13000000-0000-4000-8000-000000000001",
+              "slug": "ni-hao",
+              "title": "Xin chào!",
+              "subtitle": "Chào và giới thiệu bản thân",
+              "objective": "Bạn có thể nói xin chào, nói tên của mình và hỏi tên người đối diện.",
+              "estimatedMinutes": 6,
+              "awardXp": 20,
+              "displayOrder": 1,
+              "publishStatus": "PUBLISHED",
+              "vocabulary": [
+                {"simplified":"你","pinyin":"nǐ","vietnameseMeaning":"bạn","exampleZh":"你好。","examplePinyin":"Nǐ hǎo.","exampleVi":"Xin chào.","displayOrder":1,"core":true},
+                {"simplified":"好","pinyin":"hǎo","vietnameseMeaning":"tốt; khỏe","exampleZh":"你好吗？","examplePinyin":"Nǐ hǎo ma?","exampleVi":"Bạn khỏe không?","displayOrder":2,"core":true},
+                {"simplified":"我","pinyin":"wǒ","vietnameseMeaning":"tôi; mình","exampleZh":"我是安。","examplePinyin":"Wǒ shì Ān.","exampleVi":"Tôi là An.","displayOrder":3,"core":true},
+                {"simplified":"叫","pinyin":"jiào","vietnameseMeaning":"gọi; tên là","exampleZh":"我叫安。","examplePinyin":"Wǒ jiào Ān.","exampleVi":"Tôi tên là An.","displayOrder":4,"core":true},
+                {"simplified":"吗","pinyin":"ma","vietnameseMeaning":"trợ từ dùng để tạo câu hỏi","exampleZh":"你好吗？","examplePinyin":"Nǐ hǎo ma?","exampleVi":"Bạn khỏe không?","displayOrder":5,"core":true}
+              ],
+              "sentences": [
+                {"id":"14000000-0000-4000-8000-000000000001","zh":"你好！","pinyin":"Nǐ hǎo!","vi":"Xin chào!","displayOrder":1},
+                {"id":"14000000-0000-4000-8000-000000000002","zh":"我叫安。","pinyin":"Wǒ jiào Ān.","vi":"Tôi tên là An.","displayOrder":2},
+                {"id":"14000000-0000-4000-8000-000000000003","zh":"你叫什么名字？","pinyin":"Nǐ jiào shénme míngzi?","vi":"Bạn tên là gì?","displayOrder":3}
+              ],
+              "grammar": [
+                {"id":"15000000-0000-4000-8000-000000000001","title":"Câu hỏi với 吗","explanationVi":"Đặt 吗 ở cuối câu khẳng định để biến câu đó thành câu hỏi có/không.","pattern":"...吗？","displayOrder":1}
+              ],
+              "activities": [
+                {"id":"16000000-0000-4000-8000-000000000001","type":"FLASHCARD","instructionVi":"Lật thẻ, nghe cách đọc rồi chọn nghĩa đúng.","displayOrder":1,"xp":5,"passScore":70,"content":{"word":"你好","pinyin":"nǐ hǎo","meaningVi":"xin chào"}},
+                {"id":"16000000-0000-4000-8000-000000000002","type":"SPEAK_REPEAT","instructionVi":"Đọc theo câu mẫu: 你好，我叫安。","displayOrder":2,"xp":10,"passScore":70,"content":{"targetText":"你好，我叫安。","targetPinyin":"Nǐ hǎo, wǒ jiào Ān.","acceptableKeywords":["你好","我叫"]}}
+              ],
+              "dialogue": [
+                {"id":"17000000-0000-4000-8000-000000000001","scene":"first-meeting","speaker":"tutor","zh":"你好！","pinyin":"Nǐ hǎo!","vi":"Xin chào!","learnerTurn":false,"displayOrder":1},
+                {"id":"17000000-0000-4000-8000-000000000002","scene":"first-meeting","speaker":"learner","zh":"你好！我叫安。","pinyin":"Nǐ hǎo! Wǒ jiào Ān.","vi":"Xin chào! Tôi tên là An.","learnerTurn":true,"expectedIntents":["greet","introduce_name"],"displayOrder":2}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

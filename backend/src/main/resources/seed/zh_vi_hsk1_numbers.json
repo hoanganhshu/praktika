@@ -1,0 +1,68 @@
+{
+  "course": {
+    "id": "10000000-0000-4000-8000-000000000001",
+    "learningLanguage": "zh",
+    "nativeLanguage": "vi",
+    "hskBand": "HSK_1",
+    "title": "Tiếng Trung cơ bản HSK 1",
+    "description": "Bắt đầu nói những câu ngắn dùng trong đời sống hằng ngày.",
+    "displayOrder": 1,
+    "published": true
+  },
+  "categories": [
+    {
+      "id": "11000000-0000-4000-8000-000000000007",
+      "slug": "shopping-and-prices",
+      "title": "Mua sắm, số lượng và giá tiền",
+      "description": "Hỏi giá, số lượng và hoàn thành một giao dịch mua đơn giản.",
+      "displayOrder": 7,
+      "units": [
+        {
+          "id": "12000000-0000-4000-8000-000000000002",
+          "slug": "numbers-one-to-five",
+          "title": "Đếm từ một đến năm",
+          "objective": "Bạn có thể nghe, đọc và dùng các số một đến năm trong câu hỏi ngắn.",
+          "displayOrder": 1,
+          "requiredXp": 20,
+          "lessons": [
+            {
+              "id": "13000000-0000-4000-8000-000000000002",
+              "slug": "yi-er-san",
+              "title": "Một, hai, ba",
+              "subtitle": "Đếm và hỏi số lượng đơn giản",
+              "objective": "Bạn có thể đếm từ một đến năm và hỏi một con số bằng tiếng Trung.",
+              "estimatedMinutes": 7,
+              "awardXp": 25,
+              "displayOrder": 1,
+              "publishStatus": "PUBLISHED",
+              "vocabulary": [
+                {"simplified":"一","pinyin":"yī","vietnameseMeaning":"một","exampleZh":"我有一个朋友。","examplePinyin":"Wǒ yǒu yí ge péngyou.","exampleVi":"Tôi có một người bạn.","displayOrder":1,"core":true},
+                {"simplified":"二","pinyin":"èr","vietnameseMeaning":"hai","exampleZh":"这是二。","examplePinyin":"Zhè shì èr.","exampleVi":"Đây là số hai.","displayOrder":2,"core":true},
+                {"simplified":"三","pinyin":"sān","vietnameseMeaning":"ba","exampleZh":"我有三个苹果。","examplePinyin":"Wǒ yǒu sān ge píngguǒ.","exampleVi":"Tôi có ba quả táo.","displayOrder":3,"core":true},
+                {"simplified":"四","pinyin":"sì","vietnameseMeaning":"bốn","exampleZh":"四个人。","examplePinyin":"Sì ge rén.","exampleVi":"Bốn người.","displayOrder":4,"core":true},
+                {"simplified":"五","pinyin":"wǔ","vietnameseMeaning":"năm","exampleZh":"五本书。","examplePinyin":"Wǔ běn shū.","exampleVi":"Năm quyển sách.","displayOrder":5,"core":true}
+              ],
+              "sentences": [
+                {"id":"14000000-0000-4000-8000-000000000011","zh":"一，二，三，四，五。","pinyin":"Yī, èr, sān, sì, wǔ.","vi":"Một, hai, ba, bốn, năm.","displayOrder":1},
+                {"id":"14000000-0000-4000-8000-000000000012","zh":"你有几个朋友？","pinyin":"Nǐ yǒu jǐ ge péngyou?","vi":"Bạn có mấy người bạn?","displayOrder":2},
+                {"id":"14000000-0000-4000-8000-000000000013","zh":"我有三个朋友。","pinyin":"Wǒ yǒu sān ge péngyou.","vi":"Tôi có ba người bạn.","displayOrder":3}
+              ],
+              "grammar": [
+                {"id":"15000000-0000-4000-8000-000000000011","title":"Lượng từ 个","explanationVi":"个 đứng giữa số và nhiều danh từ thông dụng. Ví dụ: 三个人 là ba người.","pattern":"số + 个 + danh từ","displayOrder":1}
+              ],
+              "activities": [
+                {"id":"16000000-0000-4000-8000-000000000011","type":"FLASHCARD","instructionVi":"Nghe số, lật thẻ rồi chọn nghĩa tiếng Việt đúng.","displayOrder":1,"xp":5,"passScore":70,"content":{"items":[{"zh":"一","pinyin":"yī","meaningVi":"một"},{"zh":"三","pinyin":"sān","meaningVi":"ba"},{"zh":"五","pinyin":"wǔ","meaningVi":"năm"}]}},
+                {"id":"16000000-0000-4000-8000-000000000012","type":"SPEAK_REPEAT","instructionVi":"Đọc theo dãy số: 一，二，三，四，五。","displayOrder":2,"xp":10,"passScore":70,"content":{"targetText":"一，二，三，四，五。","targetPinyin":"Yī, èr, sān, sì, wǔ.","acceptableKeywords":["一","二","三","四","五"]}},
+                {"id":"16000000-0000-4000-8000-000000000013","type":"MULTIPLE_CHOICE","instructionVi":"Chọn câu nói “Tôi có ba người bạn”.","displayOrder":3,"xp":10,"passScore":70,"content":{"promptVi":"Câu nào đúng?","options":["我有三个朋友。","我有五个朋友。","你有三个朋友。"],"correctIndex":0,"explanationVi":"我 là tôi, 有 là có, 三 là ba."}}
+              ],
+              "dialogue": [
+                {"id":"17000000-0000-4000-8000-000000000011","scene":"counting-friends","speaker":"tutor","zh":"你有几个朋友？","pinyin":"Nǐ yǒu jǐ ge péngyou?","vi":"Bạn có mấy người bạn?","learnerTurn":false,"displayOrder":1},
+                {"id":"17000000-0000-4000-8000-000000000012","scene":"counting-friends","speaker":"learner","zh":"我有三个朋友。","pinyin":"Wǒ yǒu sān ge péngyou.","vi":"Tôi có ba người bạn.","learnerTurn":true,"expectedIntents":["state_quantity","three"],"displayOrder":2}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

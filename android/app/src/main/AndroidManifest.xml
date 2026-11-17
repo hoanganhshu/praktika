@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
+        android:name=".PraktikaApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Praktika"
+        android:label="Meliya"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/LaunchTheme"
         android:usesCleartextTraffic="true">
+        <!-- Allow LiteRT's GPU delegate to discover vendor OpenCL drivers on
+             Android 12+; both remain optional and safely fall back to OpenGL. -->
+        <uses-library android:name="libOpenCL.so" android:required="false" />
+        <uses-library android:name="libOpenCL-pixel.so" android:required="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -19,5 +26,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
     </application>
 </manifest>

@@ -1,0 +1,151 @@
+#include <jni.h>
+#include <android/bitmap.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+
+namespace {
+struct LockedBitmap {
+    JNIEnv* env;
+    jobject bitmap;
+    AndroidBitmapInfo info{};
+    void* pixels = nullptr;
+    LockedBitmap(JNIEnv* e, jobject b) : env(e), bitmap(b) {
+        if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
+            info.format != ANDROID_BITMAP_FORMAT_RGBA_8888 ||
+            AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS) {
+            env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"),
+                          "Expected lockable ARGB_8888 bitmap");
+            pixels = nullptr;
+        }
+    }
+    ~LockedBitmap() { if (pixels) AndroidBitmap_unlockPixels(env, bitmap); }
+};
+
+inline float channel(uint32_t p, int shift) { return float((p >> shift) & 0xff); }
+inline float lerp(float a, float b, float t) { return a + (b - a) * t; }
+
+uint32_t bilinearPixel(const LockedBitmap& image, float x, float y) {
+    x = std::clamp(x, 0.0f, float(image.info.width - 1));
+    y = std::clamp(y, 0.0f, float(image.info.height - 1));
+    const int x0 = int(std::floor(x)), y0 = int(std::floor(y));
+    const int x1 = std::min(x0 + 1, int(image.info.width - 1));
+    const int y1 = std::min(y0 + 1, int(image.info.height - 1));
+    const float tx = x - x0, ty = y - y0;
+    auto row = [&](int py) { return reinterpret_cast<const uint32_t*>(
+        static_cast<const uint8_t*>(image.pixels) + py * image.info.stride); };
+    const uint32_t p00 = row(y0)[x0], p10 = row(y0)[x1];
+    const uint32_t p01 = row(y1)[x0], p11 = row(y1)[x1];
+    auto sample = [&](int shift) {
+        return lerp(lerp(channel(p00, shift), channel(p10, shift), tx),
+                    lerp(channel(p01, shift), channel(p11, shift), tx), ty);
+    };
+    const int r = int(std::round(sample(0)));
+    const int g = int(std::round(sample(8)));
+    const int b = int(std::round(sample(16)));
+    return 0xff000000u | uint32_t(b << 16) | uint32_t(g << 8) | uint32_t(r);
+}
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nanova_language_meliya_avatar_LeoNativeFrameProcessor_cropToNchw(
+    JNIEnv* env, jobject, jobject bitmap, jint left, jint top, jint size,
+    jint modelSide, jfloatArray output) {
+    LockedBitmap frame(env, bitmap);
+    if (!frame.pixels || modelSide <= 0 ||
+        env->GetArrayLength(output) != 3 * modelSide * modelSide) return;
+    jfloat* dst = env->GetFloatArrayElements(output, nullptr);
+    const int plane = modelSide * modelSide;
+    for (int y = 0; y < modelSide; ++y) {
+        const float sy = top + ((y + 0.5f) * size / modelSide) - 0.5f;
+        for (int x = 0; x < modelSide; ++x) {
+            const float sx = left + ((x + 0.5f) * size / modelSide) - 0.5f;
+            const uint32_t p = bilinearPixel(frame, sx, sy);
+            const int i = y * modelSide + x;
+            dst[i] = channel(p, 0);
+            dst[plane + i] = channel(p, 8);
+            dst[2 * plane + i] = channel(p, 16);
+        }
+    }
+    env->ReleaseFloatArrayElements(output, dst, 0);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nanova_language_meliya_avatar_LeoNativeFrameProcessor_compositeNchw(
+    JNIEnv* env, jobject, jobject bitmap, jint left, jint top, jint size,
+    jint modelSide, jfloatArray generated) {
+    LockedBitmap frame(env, bitmap);
+    if (!frame.pixels || modelSide <= 0 ||
+        env->GetArrayLength(generated) != 3 * modelSide * modelSide) return;
+    jfloat* src = env->GetFloatArrayElements(generated, nullptr);
+    const int plane = modelSide * modelSide;
+    for (int y = 0; y < size; ++y) {
+        auto* row = reinterpret_cast<uint32_t*>(static_cast<uint8_t*>(frame.pixels) +
+                                                (top + y) * frame.info.stride);
+        const float sy = ((y + 0.5f) * modelSide / size) - 0.5f;
+        const int y0 = std::clamp(int(std::floor(sy)), 0, modelSide - 1);
+        const int y1 = std::min(y0 + 1, modelSide - 1);
+        const float ty = sy - std::floor(sy);
+        for (int x = 0; x < size; ++x) {
+            const float sx = ((x + 0.5f) * modelSide / size) - 0.5f;
+            const int x0 = std::clamp(int(std::floor(sx)), 0, modelSide - 1);
+            const int x1 = std::min(x0 + 1, modelSide - 1);
+            const float tx = sx - std::floor(sx);
+            auto sample = [&](int base) {
+                return lerp(lerp(src[base + y0*modelSide+x0], src[base + y0*modelSide+x1], tx),
+                            lerp(src[base + y1*modelSide+x0], src[base + y1*modelSide+x1], tx), ty);
+            };
+            const int r = std::clamp(int(std::round(sample(0))), 0, 255);
+            const int g = std::clamp(int(std::round(sample(plane))), 0, 255);
+            const int b = std::clamp(int(std::round(sample(2*plane))), 0, 255);
+            row[left + x] = 0xff000000u | uint32_t(b << 16) | uint32_t(g << 8) | uint32_t(r);
+        }
+    }
+    env->ReleaseFloatArrayElements(generated, src, JNI_ABORT);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nanova_language_meliya_avatar_LeoNativeFrameProcessor_yuv420ToArgb(
+    JNIEnv* env, jobject,
+    jobject yBuffer, jobject uBuffer, jobject vBuffer,
+    jint width, jint height,
+    jint yRowStride, jint yPixelStride,
+    jint uRowStride, jint uPixelStride,
+    jint vRowStride, jint vPixelStride,
+    jobject outputBitmap) {
+    auto* yData = static_cast<const uint8_t*>(env->GetDirectBufferAddress(yBuffer));
+    auto* uData = static_cast<const uint8_t*>(env->GetDirectBufferAddress(uBuffer));
+    auto* vData = static_cast<const uint8_t*>(env->GetDirectBufferAddress(vBuffer));
+    if (!yData || !uData || !vData || width <= 0 || height <= 0) {
+        env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"),
+                      "YUV planes must be direct non-empty buffers");
+        return;
+    }
+    LockedBitmap output(env, outputBitmap);
+    if (!output.pixels || int(output.info.width) != width ||
+        int(output.info.height) != height) return;
+
+    for (int row = 0; row < height; ++row) {
+        auto* dst = reinterpret_cast<uint32_t*>(
+            static_cast<uint8_t*>(output.pixels) + row * output.info.stride);
+        const int chromaRow = row >> 1;
+        for (int column = 0; column < width; ++column) {
+            const int chromaColumn = column >> 1;
+            int y = int(yData[row * yRowStride + column * yPixelStride]) - 16;
+            const int u = int(uData[chromaRow * uRowStride +
+                                    chromaColumn * uPixelStride]) - 128;
+            const int v = int(vData[chromaRow * vRowStride +
+                                    chromaColumn * vPixelStride]) - 128;
+            y = std::max(0, y);
+            const int y1192 = 1192 * y;
+            const int red = std::clamp(y1192 + 1634 * v, 0, 262143);
+            const int green = std::clamp(y1192 - 833 * v - 400 * u, 0, 262143);
+            const int blue = std::clamp(y1192 + 2066 * u, 0, 262143);
+            const uint32_t r = uint32_t((red >> 10) & 0xff);
+            const uint32_t g = uint32_t((green >> 10) & 0xff);
+            const uint32_t b = uint32_t((blue >> 10) & 0xff);
+            // RGBA_8888 bytes on little-endian Android: R, G, B, A.
+            dst[column] = 0xff000000u | (b << 16) | (g << 8) | r;
+        }
+    }
+}

@@ -1,0 +1,4 @@
+<resources>
+    <string name="language_select_title">어떤 언어를 배우고 싶나요?</string><string name="language_select_subtitle">오늘부터 배우고 싶은 언어를 선택하세요.</string><string name="action_continue">계속</string><string name="accessibility_selected_mark">선택됨</string>
+    <string name="action_back">뒤로</string><string name="action_search">검색</string><string name="action_clear">지우기</string><string name="native_language_title">모국어</string><string name="language_flag">언어 국기</string><string name="upgrade">업그레이드</string><string name="vip_active">VIP 활성</string><string name="streak">연속 학습</string><string name="unit_details">단원 세부정보</string><string name="lesson_current">학습 중</string><string name="lesson_locked">잠긴 레슨</string>
+</resources>

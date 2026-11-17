@@ -1,0 +1,4 @@
+<resources>
+    <string name="language_select_title">Hangi dili öğrenmek istiyorsun?</string><string name="language_select_subtitle">Bugün öğrenmeye başlamak istediğin dili seç.</string><string name="action_continue">Devam et</string><string name="accessibility_selected_mark">Seçildi</string>
+    <string name="action_back">Geri</string><string name="action_search">Ara</string><string name="action_clear">Temizle</string><string name="native_language_title">Ana dil</string><string name="language_flag">Dil bayrağı</string><string name="upgrade">Yükselt</string><string name="vip_active">VIP aktif</string><string name="streak">Seri</string><string name="unit_details">Ünite ayrıntıları</string><string name="lesson_current">GÜNCEL</string><string name="lesson_locked">Kilitli ders</string>
+</resources>

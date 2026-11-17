@@ -32,6 +32,7 @@ migrate_working_dir/
 .pub/
 /build/
 **/build/
+**/target/
 /coverage/
 
 # Symbolication related
@@ -58,6 +59,12 @@ app.*.map.json
 /tmp_video_review/
 /tmp_v5_review/
 /.codex-video-review/
+/.analysis_apps/
+/.codex_review/
+
+# Generated image-prompt datasets are local import inputs, not application source.
+/image_generation/*.tsv
+/image_generation/*.txt
 
 # Reference APK binaries are reproducible inputs and too large for source Git
 /reference_apks/*.apk
@@ -96,3 +103,11 @@ app.*.map.json
 
 # Kotlin/Gradle transient files
 /android/.kotlin/
+
+# Local backend credentials (never commit cloud tokens or API keys)
+/backend/.env.local
+/backend/.env
+/backend/src/main/resources/application-local.yml
+
+# Machine-specific Firebase project configuration.
+/android/app/google-services.json

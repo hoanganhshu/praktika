@@ -1,0 +1,28 @@
+{
+  "name": "Hoàng Anh",
+  "level": "B1 - Trung cấp",
+  "avatarUrl": "",
+  "streakDays": 5,
+  "rememberedWords": 10,
+  "conversationMinutes": 42,
+  "targetLanguage": "Tiếng Anh",
+  "email": "hoanganh4709@gmail.com",
+  "bestStreakDays": 8,
+  "weeklyActiveDaysAgo": [0, 1, 2, 4, 5],
+  "completedLessonsCount": 3,
+  "currentTutor": {
+    "id": "leo",
+    "name": "Leo",
+    "accent": "Multilingual",
+    "avatarUrl": "drawable:tutor_leo",
+    "tags": ["Warm", "Patient", "Clear"],
+    "description": "Short, natural replies prepared for speech",
+    "rating": 5.0,
+    "previewVideoPrompt": "avatars/leo_idle_24fps.mp4"
+  },
+  "recentLessons": [
+    { "id": "lesson_personal_words", "title": "Personal information words", "category": "Vocabulary", "completedDaysAgo": 1 },
+    { "id": "lesson_greetings", "title": "Greetings and introductions", "category": "Speaking", "completedDaysAgo": 3 },
+    { "id": "lesson_be_basics", "title": "Present simple: be", "category": "Grammar", "completedDaysAgo": 6 }
+  ]
+}

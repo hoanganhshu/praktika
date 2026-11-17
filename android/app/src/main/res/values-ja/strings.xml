@@ -1,0 +1,4 @@
+<resources>
+    <string name="language_select_title">どの言語を学びたいですか？</string><string name="language_select_subtitle">今日から学びたい言語を選んでください。</string><string name="action_continue">続ける</string><string name="accessibility_selected_mark">選択済み</string>
+    <string name="action_back">戻る</string><string name="action_search">検索</string><string name="action_clear">クリア</string><string name="native_language_title">母語</string><string name="language_flag">言語の旗</string><string name="upgrade">アップグレード</string><string name="vip_active">VIP有効</string><string name="streak">連続記録</string><string name="unit_details">ユニット詳細</string><string name="lesson_current">学習中</string><string name="lesson_locked">ロック中のレッスン</string>
+</resources>

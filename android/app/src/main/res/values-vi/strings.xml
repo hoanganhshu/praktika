@@ -1,0 +1,38 @@
+<resources>
+    <string name="language_select_title">Bạn muốn học ngôn ngữ nào?</string>
+    <string name="language_select_subtitle">Chọn ngôn ngữ bạn muốn bắt đầu chinh phục ngay hôm nay.</string>
+    <string name="action_continue">Tiếp tục</string>
+    <string name="accessibility_selected_mark">Đã chọn</string>
+    <string name="language_english">Tiếng Anh</string>
+    <string name="language_spanish">Tiếng Tây Ban Nha</string>
+    <string name="language_japanese">Tiếng Nhật</string>
+    <string name="language_french">Tiếng Pháp</string>
+    <string name="language_german">Tiếng Đức</string>
+    <string name="language_korean">Tiếng Hàn</string>
+    <string name="language_portuguese">Tiếng Bồ Đào Nha</string>
+    <string name="language_chinese">Tiếng Trung</string>
+    <string name="language_thai">Tiếng Thái</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_search">Tìm kiếm</string>
+    <string name="action_clear">Xóa</string>
+    <string name="native_language_title">Ngôn ngữ mẹ đẻ</string>
+    <string name="language_flag">Cờ ngôn ngữ</string>
+    <string name="upgrade">Nâng cấp</string>
+    <string name="vip_active">VIP đang hoạt động</string>
+    <string name="streak">Chuỗi ngày học</string>
+    <string name="unit_details">Chi tiết bài học</string>
+    <string name="lesson_current">HIỆN TẠI</string>
+    <string name="lesson_locked">Bài học bị khóa</string>
+    <string name="nav_lessons">Bài học</string><string name="nav_practice">Luyện tập</string><string name="nav_vocabulary">Từ vựng</string><string name="nav_profile">Hồ sơ</string>
+    <string name="lesson_practice_title">Luyện tập trong bài</string>
+    <string name="lesson_activity_speak">Nói</string>
+    <string name="lesson_activity_choose">Chọn đáp án</string>
+    <string name="lesson_activity_vocabulary">Từ vựng</string>
+    <string name="lesson_activity_saved">Đã lưu</string>
+    <string name="lesson_activity_confirmed">Tôi đã luyện xong</string>
+    <string name="lesson_vocabulary_title">Từ vựng trọng tâm</string>
+    <string name="lesson_sentences_title">Câu mẫu hữu ích</string>
+    <string name="lesson_grammar_title">Ghi chú ngữ pháp</string>
+    <string name="lesson_finish">Hoàn thành bài học</string>
+    <string name="lesson_completed_xp">Đã hoàn thành bài học: +%1$d XP</string>
+</resources>

@@ -1,0 +1,35 @@
+{
+  "course": {"id":"10000000-0000-4000-8000-000000000001","learningLanguage":"zh","nativeLanguage":"vi","hskBand":"HSK_1","title":"Tiếng Trung cơ bản HSK 1","description":"Bắt đầu nói những câu ngắn dùng trong đời sống hằng ngày.","displayOrder":1,"published":true},
+  "categories": [{
+    "id":"11000000-0000-4000-8000-000000000001","slug":"first-connections","title":"Làm quen và tự giới thiệu","description":"Chào hỏi, nói tên và thông tin cá nhân cơ bản.","displayOrder":1,
+    "units": [{
+      "id":"12000000-0000-4000-8000-000000000001","slug":"say-hello","title":"Nói lời chào đầu tiên","objective":"Chào một người, hỏi thăm và đáp lại một cách tự nhiên.","displayOrder":1,"requiredXp":0,
+      "lessons": [{
+        "id":"13000000-0000-4000-8000-000000000003","slug":"ni-hao-ma","title":"Bạn khỏe không?","subtitle":"Hỏi thăm và đáp lời","objective":"Bạn có thể hỏi người đối diện có khỏe không và trả lời ngắn gọn.","estimatedMinutes":7,"awardXp":25,"displayOrder":2,"publishStatus":"PUBLISHED",
+        "vocabulary":[
+          {"simplified":"很","pinyin":"hěn","vietnameseMeaning":"rất","exampleZh":"我很好。","examplePinyin":"Wǒ hěn hǎo.","exampleVi":"Tôi rất khỏe.","displayOrder":1,"core":true},
+          {"simplified":"不","pinyin":"bù","vietnameseMeaning":"không","exampleZh":"我不好。","examplePinyin":"Wǒ bù hǎo.","exampleVi":"Tôi không khỏe.","displayOrder":2,"core":true},
+          {"simplified":"也","pinyin":"yě","vietnameseMeaning":"cũng","exampleZh":"我也很好。","examplePinyin":"Wǒ yě hěn hǎo.","exampleVi":"Tôi cũng rất khỏe.","displayOrder":3,"core":true},
+          {"simplified":"你","pinyin":"nǐ","vietnameseMeaning":"bạn","exampleZh":"你好吗？","examplePinyin":"Nǐ hǎo ma?","exampleVi":"Bạn khỏe không?","displayOrder":4,"core":true},
+          {"simplified":"好","pinyin":"hǎo","vietnameseMeaning":"tốt; khỏe","exampleZh":"很好。","examplePinyin":"Hěn hǎo.","exampleVi":"Rất khỏe.","displayOrder":5,"core":true}
+        ],
+        "sentences":[
+          {"id":"14000000-0000-4000-8000-000000000021","zh":"你好吗？","pinyin":"Nǐ hǎo ma?","vi":"Bạn khỏe không?","displayOrder":1},
+          {"id":"14000000-0000-4000-8000-000000000022","zh":"我很好，谢谢。","pinyin":"Wǒ hěn hǎo, xièxie.","vi":"Tôi rất khỏe, cảm ơn.","displayOrder":2},
+          {"id":"14000000-0000-4000-8000-000000000023","zh":"我也很好。","pinyin":"Wǒ yě hěn hǎo.","vi":"Tôi cũng rất khỏe.","displayOrder":3}
+        ],
+        "grammar":[{"id":"15000000-0000-4000-8000-000000000021","title":"很 trong câu miêu tả ngắn","explanationVi":"Trong lời đáp đơn giản, 很 thường đứng trước 好 để câu nghe tự nhiên: 我很好。","pattern":"chủ ngữ + 很 + tính từ","displayOrder":1}],
+        "activities":[
+          {"id":"16000000-0000-4000-8000-000000000021","type":"FLASHCARD","instructionVi":"Lật thẻ và ghép từ với nghĩa đúng.","displayOrder":1,"xp":5,"passScore":70,"content":{"items":[{"zh":"很","pinyin":"hěn","meaningVi":"rất"},{"zh":"不","pinyin":"bù","meaningVi":"không"},{"zh":"也","pinyin":"yě","meaningVi":"cũng"}]}},
+          {"id":"16000000-0000-4000-8000-000000000022","type":"SPEAK_REPEAT","instructionVi":"Đọc theo: 你好吗？我很好。","displayOrder":2,"xp":10,"passScore":70,"content":{"targetText":"你好吗？我很好。","targetPinyin":"Nǐ hǎo ma? Wǒ hěn hǎo.","acceptableKeywords":["你","好","我","很"]}},
+          {"id":"16000000-0000-4000-8000-000000000023","type":"MULTIPLE_CHOICE","instructionVi":"Chọn lời đáp phù hợp khi được hỏi 你好吗？","displayOrder":3,"xp":10,"passScore":70,"content":{"promptVi":"Bạn sẽ nói gì?","options":["我很好。","你叫什么名字？","我有三个朋友。"],"correctIndex":0,"explanationVi":"我很好 nghĩa là “Tôi rất khỏe”."}}
+        ],
+        "dialogue":[
+          {"id":"17000000-0000-4000-8000-000000000021","scene":"checking-in","speaker":"tutor","zh":"你好吗？","pinyin":"Nǐ hǎo ma?","vi":"Bạn khỏe không?","learnerTurn":false,"displayOrder":1},
+          {"id":"17000000-0000-4000-8000-000000000022","scene":"checking-in","speaker":"learner","zh":"我很好，谢谢。","pinyin":"Wǒ hěn hǎo, xièxie.","vi":"Tôi rất khỏe, cảm ơn.","learnerTurn":true,"expectedIntents":["state_wellbeing","thanks"],"displayOrder":2},
+          {"id":"17000000-0000-4000-8000-000000000023","scene":"checking-in","speaker":"tutor","zh":"我也很好。","pinyin":"Wǒ yě hěn hǎo.","vi":"Tôi cũng rất khỏe.","learnerTurn":false,"displayOrder":3}
+        ]
+      }]
+    }]
+  }]
+}

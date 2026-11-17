@@ -1,0 +1,19 @@
+{
+  "languageName": "Chinese",
+  "levelCategory": "HSK 1 · giao tiếp cơ bản",
+  "topic": {
+    "id": "11000000-0000-4000-8000-000000000001",
+    "title": "Làm quen và tự giới thiệu",
+    "topicNumber": "HSK 1 · Chủ đề 1",
+    "lessons": [
+      {"id": "13000000-0000-4000-8000-000000000001", "title": "Xin chào!", "status": "IN_PROGRESS"},
+      {"id": "13000000-0000-4000-8000-000000000003", "title": "Bạn khỏe không?", "status": "LOCKED"},
+      {"id": "hsk1-c01-l03", "title": "Làm quen với bạn mới", "status": "LOCKED"},
+      {"id": "hsk1-c01-l04", "title": "Vai trò hằng ngày", "status": "LOCKED"},
+      {"id": "hsk1-c01-review", "title": "Ôn tập: Làm quen và tự giới thiệu", "status": "LOCKED"}
+    ]
+  },
+  "availableLanguages": ["Chinese"],
+  "dailyMinutes": 15,
+  "targetLevel": "HSK 1"
+}

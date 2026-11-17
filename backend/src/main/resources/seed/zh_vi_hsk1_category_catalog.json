@@ -1,0 +1,15 @@
+{
+  "course": {"id":"10000000-0000-4000-8000-000000000001","learningLanguage":"zh","nativeLanguage":"vi","hskBand":"HSK_1","title":"Tiếng Trung cơ bản HSK 1","description":"Bắt đầu nói những câu ngắn dùng trong đời sống hằng ngày.","displayOrder":1,"published":true},
+  "categories": [
+    {"id":"11000000-0000-4000-8000-000000000002","slug":"daily-people","title":"Gia đình và sinh hoạt hằng ngày","description":"Nói về gia đình, một ngày của bạn, việc học và sở thích cơ bản.","displayOrder":2,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000003","slug":"time-and-calendar","title":"Thời gian, ngày tháng và lịch hẹn","description":"Hỏi giờ, nói ngày tháng và hẹn một thời điểm đơn giản.","displayOrder":3,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000004","slug":"food-and-drinks","title":"Ăn uống và gọi món cơ bản","description":"Gọi đồ ăn, đồ uống và nói điều mình thích hoặc không thích.","displayOrder":4,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000005","slug":"home-and-nearby-places","title":"Nhà ở và địa điểm quen thuộc","description":"Nói mình ở đâu và hỏi về các địa điểm quen thuộc gần đó.","displayOrder":5,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000006","slug":"getting-around","title":"Di chuyển và chỉ đường đơn giản","description":"Hỏi đường, nói đi đến đâu và sử dụng phương tiện cơ bản.","displayOrder":6,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000008","slug":"school-and-workplace","title":"Trường học và nơi làm việc","description":"Nói về trường, lớp, công việc và các hoạt động cơ bản.","displayOrder":8,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000009","slug":"health-and-help","title":"Cơ thể, sức khỏe và nhờ giúp đỡ","description":"Nói tình trạng đơn giản, hỏi thăm và yêu cầu hỗ trợ cơ bản.","displayOrder":9,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000010","slug":"hobbies-and-leisure","title":"Sở thích và thời gian rảnh","description":"Nói sở thích, hoạt động giải trí và lời mời đơn giản.","displayOrder":10,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000011","slug":"weather-and-plans","title":"Thời tiết và kế hoạch gần","description":"Nói về thời tiết cơ bản và dự định hôm nay hoặc ngày mai.","displayOrder":11,"units":[]},
+    {"id":"11000000-0000-4000-8000-000000000012","slug":"social-chat","title":"Trò chuyện xã giao hằng ngày","description":"Duy trì cuộc nói chuyện ngắn bằng câu hỏi, phản hồi và lời mời quen thuộc.","displayOrder":12,"units":[]}
+  ]
+}

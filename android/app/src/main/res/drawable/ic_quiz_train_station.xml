@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="90dp"
+    android:viewportWidth="120"
+    android:viewportHeight="90">
+    <path
+        android:fillColor="#FF18181B"
+        android:pathData="M0,0h120v90h-120z"/>
+    <!-- Station platform/sky -->
+    <path
+        android:fillColor="#FF1E293B"
+        android:pathData="M0,0h120v55h-120z"/>
+    <!-- Tracks -->
+    <path
+        android:strokeColor="#FF64748B"
+        android:strokeWidth="2.5"
+        android:pathData="M15,90 L45,55 M105,90 L75,55 M30,85 L90,85 M35,76 L85,76 M40,68 L80,68 M44,61 L76,61"/>
+    <!-- Modern Bullet Train (Train station / 火车站) -->
+    <path
+        android:fillColor="#FFE2E8F0"
+        android:strokeColor="#FF475569"
+        android:strokeWidth="1.5"
+        android:pathData="M48,32 c0,-6 6,-10 12,-10 c6,0 12,4 12,10 L72,62 L48,62 Z"/>
+    <!-- Windshield -->
+    <path
+        android:fillColor="#FF0284C7"
+        android:pathData="M52,34 c0,-3 4,-5 8,-5 c4,0 8,2 8,5 L68,44 L52,44 Z"/>
+    <!-- Headlights -->
+    <path
+        android:fillColor="#FFFBBF24"
+        android:pathData="M50,54m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0 M70,54m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0"/>
+    <!-- Red line stripe -->
+    <path
+        android:fillColor="#FFEF4444"
+        android:pathData="M48,47h24v3h-24z"/>
+</vector>

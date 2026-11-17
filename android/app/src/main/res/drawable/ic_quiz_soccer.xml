@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="90dp"
+    android:viewportWidth="120"
+    android:viewportHeight="90">
+    <path
+        android:fillColor="#FF18181B"
+        android:pathData="M0,0h120v90h-120z"/>
+    <!-- Soccer ball base -->
+    <path
+        android:fillColor="#FFF8FAFC"
+        android:strokeColor="#FF334155"
+        android:strokeWidth="2"
+        android:pathData="M60,45m-25,0a25,25 0,1 1,50 0a25,25 0,1 1,-50 0"/>
+    <!-- Black pentagons -->
+    <path
+        android:fillColor="#FF0F172A"
+        android:pathData="M60,37 L67,42 L64,50 L56,50 L53,42 Z"/>
+    <path
+        android:fillColor="#FF0F172A"
+        android:pathData="M60,20 L64,25 L56,25 Z M78,30 L84,36 L79,42 L74,36 Z M42,30 L36,36 L41,42 L46,36 Z M72,60 L78,55 L74,66 Z M48,60 L42,55 L46,66 Z"/>
+</vector>

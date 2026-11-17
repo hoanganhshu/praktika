@@ -1,0 +1,26 @@
+{
+  "wordOfDay": {
+    "id": "word_renshi",
+    "word": "认识",
+    "phonetic": "rèn shi",
+    "partOfSpeech": "động từ",
+    "meaning": "biết, làm quen",
+    "definition": "Biết hoặc làm quen với một người hay sự vật.",
+    "example": "很高兴认识你。",
+    "exampleTranslation": "Rất vui được làm quen với bạn."
+  },
+  "words": [
+    { "id": "hsk1-nihao", "word": "你好", "phonetic": "nǐ hǎo", "vietnameseMeaning": "xin chào" },
+    { "id": "hsk1-renshi", "word": "认识", "phonetic": "rèn shi", "vietnameseMeaning": "biết, làm quen" },
+    { "id": "hsk1-gaoxing", "word": "高兴", "phonetic": "gāo xìng", "vietnameseMeaning": "vui, vui vẻ" },
+    { "id": "hsk1-xiexie", "word": "谢谢", "phonetic": "xiè xie", "vietnameseMeaning": "cảm ơn" },
+    { "id": "hsk1-zaijian", "word": "再见", "phonetic": "zài jiàn", "vietnameseMeaning": "tạm biệt" },
+    { "id": "hsk1-qing", "word": "请", "phonetic": "qǐng", "vietnameseMeaning": "mời, vui lòng" },
+    { "id": "hsk1-duibuqi", "word": "对不起", "phonetic": "duì bu qǐ", "vietnameseMeaning": "xin lỗi" },
+    { "id": "hsk1-meiguanxi", "word": "没关系", "phonetic": "méi guān xi", "vietnameseMeaning": "không sao" },
+    { "id": "hsk1-jiao", "word": "叫", "phonetic": "jiào", "vietnameseMeaning": "tên là, gọi" },
+    { "id": "hsk1-shenme", "word": "什么", "phonetic": "shén me", "vietnameseMeaning": "cái gì" },
+    { "id": "hsk1-mingzi", "word": "名字", "phonetic": "míng zi", "vietnameseMeaning": "tên" },
+    { "id": "hsk1-pengyou", "word": "朋友", "phonetic": "péng you", "vietnameseMeaning": "bạn bè" }
+  ]
+}

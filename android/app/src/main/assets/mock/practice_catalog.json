@@ -1,0 +1,100 @@
+{
+  "modalities": [
+    { "id": "discussion", "title": "Thảo luận", "subtitle": "Trao đổi ý kiến", "iconEmoji": "💬", "badge": null },
+    { "id": "roleplay", "title": "Nhập vai", "subtitle": "Tình huống thực tế", "iconEmoji": "🎭", "badge": null },
+    { "id": "debate", "title": "Tranh luận", "subtitle": "Bảo vệ quan điểm", "iconEmoji": "⚖️", "badge": null },
+    { "id": "interview", "title": "Phỏng vấn", "subtitle": "Luyện câu hỏi", "iconEmoji": "💼", "badge": "Mới" }
+  ],
+  "scenarios": [
+    { "id": "visa", "title": "Visa Application Questions", "durationText": "5 phút", "level": "A2", "iconEmoji": "🛂" },
+    { "id": "hotel", "title": "Hotel Check-in", "durationText": "6 phút", "level": "A2", "iconEmoji": "🏨" },
+    { "id": "booking_test", "title": "Booking a Language Test", "durationText": "7 phút", "level": "B1", "iconEmoji": "📝" },
+    { "id": "job_interview", "title": "Job Interview", "durationText": "10 phút", "level": "B1", "iconEmoji": "💼" }
+  ],
+  "topics": [
+    { "id": "lifestyle_restaurant", "title": "Restaurant", "category": "Lifestyle", "tutorName": "Leo", "tutorAvatarUrl": "drawable:tutor_leo", "lessonCount": 26, "accentTag": "American" },
+    { "id": "travel_airport", "title": "Airport", "category": "Travel", "tutorName": "Leo", "tutorAvatarUrl": "drawable:tutor_leo", "lessonCount": 18, "accentTag": "British" },
+    { "id": "work_meeting", "title": "Business meeting", "category": "Work", "tutorName": "Leo", "tutorAvatarUrl": "drawable:tutor_leo", "lessonCount": 14, "accentTag": "American" },
+    { "id": "art_teaser", "title": "Art and culture", "category": "Art", "tutorName": "Leo", "tutorAvatarUrl": "drawable:tutor_leo", "lessonCount": 12, "accentTag": "British" }
+  ],
+  "campaign": {
+    "id": "speak_confidently",
+    "title": "Nói tiếng Anh tự tin hơn",
+    "subtitle": "Luyện một cuộc hội thoại ngắn mỗi ngày cùng gia sư AI",
+    "ctaTitle": "Bắt đầu ngay",
+    "isPremium": false
+  },
+  "categories": [
+    {
+      "id": "daily_life",
+      "title": "Cuộc sống hằng ngày",
+      "displayOrder": 1,
+      "collections": [
+        {
+          "id": "restaurant",
+          "title": "Nhà hàng",
+          "subtitle": "Đặt bàn, gọi món và thanh toán",
+          "imageKey": "restaurant_lifestyle",
+          "activityCount": 3,
+          "activities": [
+            { "id": "order_meal", "title": "Gọi món", "subtitle": "Gọi món và hỏi nhân viên phục vụ", "activityType": "ROLEPLAY", "iconEmoji": "🍽️", "durationMinutes": 6, "level": "A2", "isPremium": false },
+            { "id": "food_opinion", "title": "Món ăn yêu thích", "subtitle": "Thảo luận về khẩu vị", "activityType": "DISCUSSION", "iconEmoji": "🥗", "durationMinutes": 8, "level": "A2", "isPremium": false },
+            { "id": "healthy_food", "title": "Ăn uống lành mạnh", "subtitle": "Tranh luận về lựa chọn thực phẩm", "activityType": "DEBATE", "iconEmoji": "🥑", "durationMinutes": 10, "level": "B1", "isPremium": true }
+          ]
+        },
+        {
+          "id": "shopping",
+          "title": "Mua sắm",
+          "subtitle": "Hỏi giá, kích cỡ và đổi trả",
+          "imageKey": "shopping",
+          "activityCount": 2,
+          "activities": [
+            { "id": "buy_clothes", "title": "Mua quần áo", "subtitle": "Hỏi kích cỡ và thử đồ", "activityType": "ROLEPLAY", "iconEmoji": "🛍️", "durationMinutes": 6, "level": "A2", "isPremium": false },
+            { "id": "return_item", "title": "Đổi trả sản phẩm", "subtitle": "Giải thích vấn đề với sản phẩm", "activityType": "ROLEPLAY", "iconEmoji": "↩️", "durationMinutes": 8, "level": "B1", "isPremium": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "title": "Du lịch",
+      "displayOrder": 2,
+      "collections": [
+        {
+          "id": "airport",
+          "title": "Sân bay",
+          "subtitle": "Làm thủ tục và xử lý hành lý",
+          "imageKey": "airport",
+          "activityCount": 3,
+          "activities": [
+            { "id": "check_in", "title": "Làm thủ tục chuyến bay", "subtitle": "Trao đổi tại quầy check-in", "activityType": "ROLEPLAY", "iconEmoji": "✈️", "durationMinutes": 7, "level": "A2", "isPremium": false },
+            { "id": "lost_luggage", "title": "Thất lạc hành lý", "subtitle": "Báo mất và mô tả hành lý", "activityType": "ROLEPLAY", "iconEmoji": "🧳", "durationMinutes": 9, "level": "B1", "isPremium": true },
+            { "id": "travel_story", "title": "Kể về chuyến đi", "subtitle": "Chia sẻ trải nghiệm du lịch", "activityType": "DISCUSSION", "iconEmoji": "🌍", "durationMinutes": 8, "level": "B1", "isPremium": false }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "career",
+      "title": "Công việc và sự nghiệp",
+      "displayOrder": 3,
+      "collections": [
+        {
+          "id": "job_interview_collection",
+          "title": "Phỏng vấn xin việc",
+          "subtitle": "Giới thiệu kinh nghiệm và trả lời câu hỏi",
+          "imageKey": "job_interview",
+          "activityCount": 2,
+          "activities": [
+            { "id": "introduce_experience", "title": "Giới thiệu kinh nghiệm", "subtitle": "Trình bày kinh nghiệm làm việc", "activityType": "INTERVIEW", "iconEmoji": "💼", "durationMinutes": 10, "level": "B1", "isPremium": false },
+            { "id": "salary_negotiation", "title": "Thương lượng lương", "subtitle": "Thảo luận lương và phúc lợi", "activityType": "ROLEPLAY", "iconEmoji": "🤝", "durationMinutes": 12, "level": "B2", "isPremium": true }
+          ]
+        }
+      ]
+    }
+  ],
+  "customActivities": [
+    { "id": "custom_team_meeting", "title": "Cuộc họp nhóm", "activityType": "ROLEPLAY", "topic": "Cập nhật tiến độ dự án", "iconEmoji": "👥" },
+    { "id": "custom_remote_work", "title": "Làm việc từ xa", "activityType": "DISCUSSION", "topic": "Ưu và nhược điểm", "iconEmoji": "💻" }
+  ]
+}

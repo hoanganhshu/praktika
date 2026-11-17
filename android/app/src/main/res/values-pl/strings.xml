@@ -1,0 +1,4 @@
+<resources>
+    <string name="language_select_title">Jakiego języka chcesz się uczyć?</string><string name="language_select_subtitle">Wybierz język, którego chcesz zacząć uczyć się dzisiaj.</string><string name="action_continue">Kontynuuj</string><string name="accessibility_selected_mark">Wybrano</string>
+    <string name="action_back">Wstecz</string><string name="action_search">Szukaj</string><string name="action_clear">Wyczyść</string><string name="native_language_title">Język ojczysty</string><string name="language_flag">Flaga języka</string><string name="upgrade">Ulepsz</string><string name="vip_active">VIP aktywny</string><string name="streak">Seria</string><string name="unit_details">Szczegóły jednostki</string><string name="lesson_current">BIEŻĄCA</string><string name="lesson_locked">Zablokowana lekcja</string>
+</resources>

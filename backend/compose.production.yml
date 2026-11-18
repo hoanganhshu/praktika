@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: meliya
+      POSTGRES_USER: meliya
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meliya -d meliya"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 350m
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/meliya
+      DB_USERNAME: meliya
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      SERVER_PORT: 8080
+    ports:
+      # The API stays private until a domain and HTTPS reverse proxy are configured.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - media_data:/srv/meliya/media
+      - object_data:/srv/meliya/object-storage
+    mem_limit: 650m
+
+volumes:
+  postgres_data:
+  media_data:
+  object_data:

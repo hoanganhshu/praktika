@@ -25,6 +25,7 @@ management:
         include: health,info
 
 meliya:
+  public-base-url: ${MELIYA_PUBLIC_BASE_URL:http://localhost:8080}
   admin:
     token: ${MELIYA_ADMIN_TOKEN:}
   gemini:

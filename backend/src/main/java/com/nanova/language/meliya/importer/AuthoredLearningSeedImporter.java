@@ -104,11 +104,11 @@ public class AuthoredLearningSeedImporter {
 
     private long importSentences(JsonNode lesson) { return importSimpleItems(lesson, "sentences", """
             INSERT INTO lesson_sentences(id,lesson_id,chinese_text,pinyin,vietnamese_text,display_order)
-            VALUES(CAST(? AS uuid),CAST(? AS uuid),?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET chinese_text=excluded.chinese_text,pinyin=excluded.pinyin,vietnamese_text=excluded.vietnamese_text,display_order=excluded.display_order
+            VALUES(CAST(? AS uuid),CAST(? AS uuid),?,?,?,?) ON CONFLICT(id) DO UPDATE SET chinese_text=excluded.chinese_text,pinyin=excluded.pinyin,vietnamese_text=excluded.vietnamese_text,display_order=excluded.display_order
             """, new String[]{"id","zh","pinyin","vi","displayOrder"}); }
     private long importGrammar(JsonNode lesson) { return importSimpleItems(lesson, "grammar", """
             INSERT INTO lesson_grammar_items(id,lesson_id,title,explanation_vi,pattern,display_order)
-            VALUES(CAST(? AS uuid),CAST(? AS uuid),?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,explanation_vi=excluded.explanation_vi,pattern=excluded.pattern,display_order=excluded.display_order
+            VALUES(CAST(? AS uuid),CAST(? AS uuid),?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,explanation_vi=excluded.explanation_vi,pattern=excluded.pattern,display_order=excluded.display_order
             """, new String[]{"id","title","explanationVi","pattern","displayOrder"}); }
     private long importActivities(JsonNode lesson) { return importSimpleItems(lesson, "activities", """
             INSERT INTO lesson_activities(id,lesson_id,activity_type,instruction_vi,content,display_order,xp_award,pass_score)

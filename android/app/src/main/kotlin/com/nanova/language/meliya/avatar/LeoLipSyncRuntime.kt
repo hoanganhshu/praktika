@@ -18,6 +18,7 @@ class LeoLipSyncRuntime(
     context: Context,
     private val accelerator: Accelerator = Accelerator.CPU_REFERENCE,
     val profile: LeoAvatarContract.ModelProfile = LeoAvatarContract.MODEL_128,
+    private val downloadedModelPath: String? = null,
 ) : Closeable {
     enum class Accelerator { CPU_REFERENCE, GPU_STREAMING }
 
@@ -51,13 +52,13 @@ class LeoLipSyncRuntime(
                 )
             gpuDelegate = GpuDelegate(options)
             lipModel = Interpreter(
-                mapAsset(context, profile.modelAsset),
+                mapLipModel(context),
                 Interpreter.Options().addDelegate(gpuDelegate),
             ).also { Log.i(TAG, "Lip model is using GPU streaming path (FP32 precision)") }
         } else {
             gpuDelegate = null
             lipModel = Interpreter(
-                mapAsset(context, profile.modelAsset),
+                mapLipModel(context),
                 Interpreter.Options().setNumThreads(4).setUseXNNPACK(true),
             ).also { Log.i(TAG, "Lip model is using CPU XNNPACK reference path") }
         }
@@ -186,6 +187,14 @@ class LeoLipSyncRuntime(
                 descriptor.declaredLength
             )
         }
+
+    private fun mapLipModel(context: Context) = downloadedModelPath?.let { path ->
+        val file = java.io.File(path)
+        require(file.isFile && file.length() > 0L) { "Downloaded lip model is missing: $path" }
+        file.inputStream().channel.use { channel ->
+            channel.map(FileChannel.MapMode.READ_ONLY, 0, file.length())
+        }
+    } ?: mapAsset(context, profile.modelAsset)
 
     private companion object {
         const val TAG = "LeoLipSync"

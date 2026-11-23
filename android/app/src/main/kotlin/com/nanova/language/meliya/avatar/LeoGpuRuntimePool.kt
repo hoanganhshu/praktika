@@ -62,6 +62,41 @@ object LeoGpuRuntimePool {
         return runtime(context, profile, accelerator)
     }
 
+    /**
+     * The live Flutter shell supplies model files from app-private storage.
+     * Keep those interpreters on the same single accelerator thread as the
+     * reference player instead of creating/tearing one down for every turn.
+     */
+    fun downloadedRuntimeOnSelectedThread(
+        context: Context,
+        accelerator: LeoLipSyncRuntime.Accelerator,
+        profile: LeoAvatarContract.ModelProfile,
+        modelPath: String,
+    ): LeoLipSyncRuntime = runtime(context, profile, accelerator, modelPath)
+
+    /** Warm the selected interpreter before the first sentence is spoken. */
+    fun prewarmDownloaded(
+        context: Context,
+        accelerator: LeoLipSyncRuntime.Accelerator,
+        profile: LeoAvatarContract.ModelProfile,
+        modelPath: String,
+    ) {
+        val appContext = context.applicationContext
+        scope.launch {
+            runCatching {
+                withContext(dispatcherFor(accelerator)) {
+                    val runtime = runtime(appContext, profile, accelerator, modelPath)
+                    val image = FloatArray(3 * profile.imageSize * profile.imageSize)
+                    val audio = FloatArray(LeoAvatarContract.AUDIO_CONTEXT_FRAMES * LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
+                    // First invocation compiles/allocates delegate resources.
+                    runtime.renderCrop(image, audio)
+                    runtime.renderCrop(image, audio)
+                }
+                Log.i(TAG, "Prewarmed downloaded ${profile.imageSize}px/$accelerator model")
+            }.onFailure { Log.w(TAG, "Downloaded model prewarm failed", it) }
+        }
+    }
+
     suspend fun selectedConfiguration(
         context: Context,
         avatarKey: String = LeoAvatarContract.AVATAR_KEY,
@@ -149,10 +184,16 @@ object LeoGpuRuntimePool {
         context: Context,
         profile: LeoAvatarContract.ModelProfile,
         accelerator: LeoLipSyncRuntime.Accelerator,
+        downloadedModelPath: String? = null,
     ): LeoLipSyncRuntime {
-        val key = "${profile.key}:${accelerator.name}"
+        val key = "${profile.key}:${accelerator.name}:${downloadedModelPath ?: "asset"}"
         return runtimes[key] ?: synchronized(this) {
-            runtimes[key] ?: LeoLipSyncRuntime(context.applicationContext, accelerator, profile)
+            runtimes[key] ?: LeoLipSyncRuntime(
+                context.applicationContext,
+                accelerator,
+                profile,
+                downloadedModelPath,
+            )
                 .also { runtimes[key] = it }
         }
     }

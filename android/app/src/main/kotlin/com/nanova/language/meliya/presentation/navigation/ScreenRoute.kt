@@ -7,7 +7,6 @@ object ScreenRoute {
     const val OnboardingFlow = "onboarding_flow"
     const val TutorSelection = "tutor_selection"
     const val Home = "home"
-    const val LearnMap = Home
     const val Lesson = "lesson"
     const val Practice = "practice"
     const val AvatarTutor = "avatar_tutor?mode={mode}&scenario={scenario}&topic={topic}"

@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -25,6 +26,8 @@ import kotlin.math.max
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
+import java.util.ArrayDeque
 
 /**
  * Produces mouth crops incrementally, matching Praktika's streaming renderer
@@ -35,6 +38,56 @@ class LeoLipSyncClipRenderer(
     private val context: Context,
     avatarKey: String = LeoAvatarContract.AVATAR_KEY,
 ) {
+    /** Per-stage device measurement for the full-frame live path. */
+    private class LiveTiming {
+        val frames = AtomicLong(0)
+        val yuv = AtomicLong(0)
+        val crop = AtomicLong(0)
+        val infer = AtomicLong(0)
+        val composite = AtomicLong(0)
+
+        fun add(yuvNs: Long, cropNs: Long, inferNs: Long, compositeNs: Long) {
+            frames.incrementAndGet()
+            yuv.addAndGet(yuvNs)
+            crop.addAndGet(cropNs)
+            infer.addAndGet(inferNs)
+            composite.addAndGet(compositeNs)
+        }
+
+        fun summary(): String {
+            val count = frames.get().coerceAtLeast(1)
+            fun averageMs(total: AtomicLong) = "%.1f".format(total.get() / count / 1_000_000.0)
+            return "avgMs[yuv=${averageMs(yuv)},crop=${averageMs(crop)}," +
+                "infer=${averageMs(infer)},composite=${averageMs(composite)}]"
+        }
+    }
+
+    /**
+     * Reference device tiers are selected from the p80 inference duration,
+     * not from a one-off cold benchmark.  Keep a small rolling sample after
+     * warm-up and only then enable frame skipping on a slow device.
+     */
+    private class LiveFrameGovernor(initialFrameSkip: Int) {
+        private val samplesMs = ArrayDeque<Long>()
+        private val minimumSkip = initialFrameSkip.coerceAtLeast(1)
+        var frameSkip: Int = minimumSkip
+            private set
+
+        fun recordInference(nanos: Long) {
+            samplesMs.addLast((nanos / 1_000_000L).coerceAtLeast(1L))
+            while (samplesMs.size > SAMPLE_WINDOW) samplesMs.removeFirst()
+            if (samplesMs.size < WARMUP_SAMPLES) return
+            val ordered = samplesMs.sorted()
+            val p80 = ordered[((ordered.size - 1) * 0.8).toInt()]
+            frameSkip = maxOf(minimumSkip, if (p80 > TARGET_FRAME_MS) 2 else 1)
+        }
+
+        companion object {
+            private const val WARMUP_SAMPLES = 8
+            private const val SAMPLE_WINDOW = 24
+            private const val TARGET_FRAME_MS = 40L
+        }
+    }
     private val avatar = AvatarCatalog.require(avatarKey)
     private data class CropCenter(val x: Float, val y: Float)
     private data class CropBox(val left: Int, val top: Int, val size: Int)
@@ -91,6 +144,14 @@ class LeoLipSyncClipRenderer(
         val frameCount: Int = frameFiles.size,
     )
 
+    /** A generated face crop positioned in source-video coordinates. */
+    data class ProcessedCrop(
+        val bitmap: Bitmap,
+        val left: Int,
+        val top: Int,
+        val size: Int,
+    )
+
     enum class FullFrameInputMode {
         /** Reproduce the exported checkpoint input sequence exactly. */
         CHECKPOINT_CROP,
@@ -111,6 +172,7 @@ class LeoLipSyncClipRenderer(
         inputMode: FullFrameInputMode,
         accelerator: LeoLipSyncRuntime.Accelerator = LeoLipSyncRuntime.Accelerator.CPU_REFERENCE,
         modelProfile: LeoAvatarContract.ModelProfile = LeoAvatarContract.MODEL_128,
+        downloadedModelPath: String? = null,
         modelFrameSkip: Int = 1,
         onProgress: suspend (rendered: Int, total: Int) -> Unit = { _, _ -> },
         onFrameReady: suspend (
@@ -126,20 +188,36 @@ class LeoLipSyncClipRenderer(
             durationMs: Long,
             bitmap: Bitmap,
         ) -> Unit = { _, _, _, _ -> },
+        onCropReady: suspend (
+            index: Int,
+            total: Int,
+            durationMs: Long,
+            crop: ProcessedCrop,
+        ) -> Unit = { _, _, _, _ -> },
         // Live playback publishes its current audio frame here.  Frames older
         // than that clock are discarded before decode/inference, matching the
         // reference player's acquireLatestImage/maxInFlight=2 behaviour.
         targetFrameIndex: () -> Int? = { null },
+        // The audio player owns the lifetime of a live render. Once playback
+        // ends, stop decoding/inference immediately instead of consuming the
+        // remainder of the idle clip in the background.
+        stopRequested: () -> Boolean = { false },
+        /**
+         * Reference LiteAvatar route: capture the currently displayed
+         * ExoPlayer TextureView bitmap. Passing this keeps decode, capture and
+         * the visual clock in one player instead of opening a second decoder.
+         */
+        captureDisplayedFrame: (() -> Bitmap?)? = null,
     ): PreparedFullClip {
         require(modelFrameSkip >= 1)
-        val wav = withContext(Dispatchers.IO) { loadWav(audioUrl) }
-        val pcm = decodePcm24kMono(wav)
+        val audioBytes = withContext(Dispatchers.IO) { loadAudio(audioUrl) }
+        val pcm = decodePcm24kMono(audioBytes)
         val durationMs = (pcm.size * 1000L) / LeoAvatarContract.SAMPLE_RATE
         val frameCount = ((durationMs / 1000.0) * LeoAvatarContract.FPS)
             .roundToInt().coerceAtLeast(1)
         val cacheKey = MessageDigest.getInstance("SHA-256")
             .digest(
-                wav + inputMode.name.toByteArray() + modelProfile.version.toByteArray() +
+                audioBytes + inputMode.name.toByteArray() + modelProfile.version.toByteArray() +
                     accelerator.name.toByteArray() + modelFrameSkip.toString().toByteArray()
             )
             .joinToString("") { "%02x".format(it) }
@@ -170,7 +248,14 @@ class LeoLipSyncClipRenderer(
                     )
                 }
                 try {
-                    val runtime = LeoGpuRuntimePool.runtimeOnSelectedThread(context, accelerator, avatar.key)
+                    val runtime = downloadedModelPath?.let {
+                        LeoGpuRuntimePool.downloadedRuntimeOnSelectedThread(
+                            context,
+                            accelerator,
+                            modelProfile,
+                            it,
+                        )
+                    } ?: LeoGpuRuntimePool.runtimeOnSelectedThread(context, accelerator, avatar.key)
                     try {
                         // Praktika does not encode the complete utterance before
                         // showing frame zero. Grow the embedding ring on demand:
@@ -215,47 +300,67 @@ class LeoLipSyncClipRenderer(
                         var skippedFrameCount = 0
                         var renderedFrameCount = 0
                         var retainedGenerated: FloatArray? = null
+                        val liveTiming = LiveTiming()
+                        val frameGovernor = LiveFrameGovernor(modelFrameSkip)
+                        // POCO/MediaTek exposes ImageReader plane pointers that
+                        // can be revoked by the decoder while Java still owns an
+                        // Image. Both the direct native plane path and a Kotlin
+                        // NV21 copy have crashed on this device. Use Android's
+                        // owned Bitmap decoder for the live route until a
+                        // hardware-safe YUV copy is available.
+                        val usePersistentDecoder = false
                         suspend fun renderDecodedFrame(
                             frameIndex: Int,
-                            decoded: Bitmap,
+                            decoded: Bitmap?,
                             presentationTimeUs: Long,
+                            sourceFrame: LeoMediaCodecFrameDecoder.Frame? = null,
                         ) {
                             ensureAudioContext(frameIndex)
-                            val full = if (
-                                decoded.config == Bitmap.Config.ARGB_8888 && decoded.isMutable
-                            ) decoded else decoded.copy(Bitmap.Config.ARGB_8888, true).also {
-                                decoded.recycle()
+                            val yuvStartedNs = SystemClock.elapsedRealtimeNanos()
+                            val full = if (sourceFrame != null) {
+                                sourceFrame.bitmap
+                            } else {
+                                checkNotNull(decoded)
+                                if (decoded.config == Bitmap.Config.ARGB_8888 && decoded.isMutable) {
+                                    decoded
+                                } else {
+                                    decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() }
+                                }
                             }
+                            val yuvNs = SystemClock.elapsedRealtimeNanos() - yuvStartedNs
                             // LiteAvatar keeps a fixed median box size but interpolates its
                             // centre from the current presentation timestamp.  The same box
                             // must be used for both model input and output compositing.
                             val cropBox = cropBoxAt(frameIndex, presentationTimeUs)
+                            val cropStartedNs = SystemClock.elapsedRealtimeNanos()
                             if (sourceFrames != null) {
                                 fillSourceNchw(sourceFrames, frameIndex, sourceNchw)
                             } else {
                                 LeoNativeFrameProcessor.cropToNchw(
                                     full,
-                                    cropBox.left,
-                                    cropBox.top,
-                                    cropBox.size,
-                                    modelSide,
-                                    sourceNchw,
+                                    cropBox.left, cropBox.top, cropBox.size,
+                                    modelSide, sourceNchw,
                                 )
                             }
-                            if (retainedGenerated == null || frameIndex % modelFrameSkip == 0) {
+                            val cropNs = SystemClock.elapsedRealtimeNanos() - cropStartedNs
+                            val inferenceStartedNs = SystemClock.elapsedRealtimeNanos()
+                            if (retainedGenerated == null || frameIndex % frameGovernor.frameSkip == 0) {
                                 retainedGenerated = runtime.renderCrop(
                                     sourceNchw,
                                     runtime.audioContextForVideoFrame(embeddings, frameIndex),
                                 )
                             }
+                            val inferenceNs = SystemClock.elapsedRealtimeNanos() - inferenceStartedNs
+                            frameGovernor.recordInference(inferenceNs)
+                            val compositeStartedNs = SystemClock.elapsedRealtimeNanos()
                             LeoNativeFrameProcessor.compositeNchw(
-                                full,
-                                cropBox.left,
-                                cropBox.top,
-                                cropBox.size,
-                                modelSide,
-                                checkNotNull(retainedGenerated),
+                                full, cropBox.left, cropBox.top, cropBox.size,
+                                modelSide, checkNotNull(retainedGenerated),
                             )
+                            val compositeNs = SystemClock.elapsedRealtimeNanos() - compositeStartedNs
+                            if (usePersistentDecoder) {
+                                liveTiming.add(yuvNs, cropNs, inferenceNs, compositeNs)
+                            }
                             if (persistFrames) {
                                 FileOutputStream(cachedFiles[frameIndex]).use { output ->
                                     check(full.compress(Bitmap.CompressFormat.JPEG, 98, output))
@@ -270,55 +375,84 @@ class LeoLipSyncClipRenderer(
                             renderedFrameCount += 1
                         }
 
-                        val usePersistentDecoder =
-                            !persistFrames && inputMode == FullFrameInputMode.PRAKTIKA_FRAME
                         if (usePersistentDecoder) {
                             var lastFrameIndex = -1
                             kotlinx.coroutines.coroutineScope {
-                                // The SDK never makes MediaCodec wait for the lip model.  It
-                                // permits at most two images to be in flight and discards an
-                                // image when that limit is full.  A suspending `send` here was
-                                // the opposite: it stalled the decoder and made old mouth crops
-                                // arrive after their source frame.  Keep only the newest pending
-                                // crop, which is the equivalent for our single-threaded TFLite
-                                // delegate (the SDK can run two processor jobs).
-                                val decodedFrames = kotlinx.coroutines.channels.Channel<LeoMediaCodecFrameDecoder.Frame>(1)
-                                val decodeJob = this.launch(kotlinx.coroutines.Dispatchers.Default) {
+                                // Mirrors LiteAvatar: ImageReader ownership ends immediately,
+                                // then up to two detached frames may wait for the renderer. New
+                                // frames replace old ones rather than building latency.
+                                val pending = kotlinx.coroutines.channels.Channel<LeoMediaCodecFrameDecoder.Frame>(2)
+                                val decodeJob = launch(Dispatchers.Default) {
                                     try {
                                         LeoMediaCodecFrameDecoder(context, avatar.idleVideoAsset).decode { frame ->
-                                            val accepted = decodedFrames.trySend(frame).isSuccess
-                                            if (!accepted) {
-                                                frame.bitmap.recycle()
-                                                skippedFrameCount += 1
+                                            if (stopRequested()) return@decode false
+                                            if (!pending.trySend(frame).isSuccess) {
+                                                pending.tryReceive().getOrNull()?.bitmap?.recycle()
+                                                if (!pending.trySend(frame).isSuccess) {
+                                                    frame.bitmap.recycle()
+                                                    skippedFrameCount += 1
+                                                }
                                             }
-                                            // End only when MediaCodec reaches EOS.  Queue pressure
-                                            // drops this frame, not the entire decoder.
                                             true
                                         }
                                     } finally {
-                                        decodedFrames.close()
+                                        pending.close()
                                     }
                                 }
-                                for (frame in decodedFrames) {
+                                for (frame in pending) {
                                     val frameIndex = (
                                         frame.presentationTimeUs * LeoAvatarContract.FPS / 1_000_000L
-                                    ).toInt().coerceIn(0, frameCount - 1)
-                                    if (frameIndex <= lastFrameIndex) {
-                                        frame.bitmap.recycle()
+                                    ).toInt()
+                                    if (stopRequested() || frameIndex !in 0 until frameCount || frameIndex <= lastFrameIndex) {
                                         skippedFrameCount += 1
-                                    } else {
-                                        lastFrameIndex = frameIndex
-                                        renderDecodedFrame(
-                                            frameIndex,
-                                            frame.bitmap,
-                                            frame.presentationTimeUs,
-                                        )
-                                        onProgress(frameIndex + 1, frameCount)
+                                        frame.bitmap.recycle()
+                                        continue
                                     }
+                                    lastFrameIndex = frameIndex
+                                    renderDecodedFrame(frameIndex, null, frame.presentationTimeUs, frame)
+                                    onProgress(frameIndex + 1, frameCount)
                                 }
                                 decodeJob.join()
                             }
-                        } else while (index < frameCount) {
+                        } else while (index < frameCount && !stopRequested()) {
+                            if (captureDisplayedFrame != null) {
+                                // AvatarVideoPlayer in the reference schedules
+                                // from the displayed video position and permits
+                                // only two frames of work ahead. It never runs a
+                                // retriever batch in parallel with playback.
+                                val target = targetFrameIndex()
+                                if (target != null) {
+                                    // `target` is the latest audio frame this
+                                    // turn may render. Before playback it is 1
+                                    // (two-frame prime); while playing it is
+                                    // current audio time + one look-ahead.
+                                    if (index > target) {
+                                        delay(2)
+                                        continue
+                                    }
+                                    // When an inference stall puts us behind,
+                                    // skip source/audio indexes rather than
+                                    // replaying frames after the sound.
+                                    if (target > index + 1) {
+                                        index = target.coerceAtMost(frameCount - 1)
+                                    }
+                                }
+                                val decoded = withContext(Dispatchers.Main.immediate) {
+                                    captureDisplayedFrame.invoke()
+                                }
+                                if (decoded == null) {
+                                    delay(2)
+                                    continue
+                                }
+                                renderDecodedFrame(
+                                    index,
+                                    decoded,
+                                    index * 1_000_000L / LeoAvatarContract.FPS,
+                                )
+                                index += 1
+                                onProgress(index, frameCount)
+                                continue
+                            }
                             if (!persistFrames) {
                                 targetFrameIndex()?.let { requested ->
                                     if (requested > index) {
@@ -346,6 +480,10 @@ class LeoLipSyncClipRenderer(
                             }
                             decodedBatch.forEachIndexed { offset, decoded ->
                             val frameIndex = index + offset
+                            if (stopRequested()) {
+                                decoded.recycle()
+                                return@forEachIndexed
+                            }
                             // A batch decode is intentionally larger than the
                             // two-frame inference queue so MediaMetadataRetriever
                             // does not recreate MediaCodec for every two frames.
@@ -370,7 +508,8 @@ class LeoLipSyncClipRenderer(
                         Log.i(
                             TAG,
                             "Rendered $renderedFrameCount/$frameCount ${inputMode.name} frames " +
-                                "on device; skipped=$skippedFrameCount",
+                                "on device; skipped=$skippedFrameCount; " +
+                                "liveFrameSkip=${frameGovernor.frameSkip}; ${liveTiming.summary()}",
                         )
                         PreparedFullClip(
                             if (persistFrames) cachedFiles else emptyList(),
@@ -379,7 +518,8 @@ class LeoLipSyncClipRenderer(
                             frameCount = frameCount,
                         )
                     } finally {
-                        // Runtime and delegate are retained for the next utterance.
+                        // The runtime is pooled and thread-confined. Keeping it alive is
+                        // deliberate: the next reply must not recompile the GPU delegate.
                     }
                 } finally {
                     retriever.release()
@@ -396,8 +536,8 @@ class LeoLipSyncClipRenderer(
      * crop from frame N over source-video frame N+1 and expose the square box.
      */
     suspend fun prepare(audioUrl: String): PreparedClip {
-        val wav = withContext(Dispatchers.IO) { loadWav(audioUrl) }
-        val pcm = decodePcm24kMono(wav)
+        val audioBytes = withContext(Dispatchers.IO) { loadAudio(audioUrl) }
+        val pcm = decodePcm24kMono(audioBytes)
         val durationMs = (pcm.size * 1000L) / LeoAvatarContract.SAMPLE_RATE
         val inferenceDispatcher = Executors.newSingleThreadExecutor { task ->
             Thread(task, "LeoLipSyncInference")
@@ -436,8 +576,8 @@ class LeoLipSyncClipRenderer(
         videoPositionMs: () -> Long?,
         onFrame: suspend (frame: Bitmap, index: Int, totalFrames: Int) -> Unit,
     ) {
-        val wav = withContext(Dispatchers.IO) { loadWav(audioUrl) }
-        val pcm = decodePcm24kMono(wav)
+        val audioBytes = withContext(Dispatchers.IO) { loadAudio(audioUrl) }
+        val pcm = decodePcm24kMono(audioBytes)
         val durationMs = (pcm.size * 1000L) / LeoAvatarContract.SAMPLE_RATE
         // GPU delegates must be created and invoked on the same thread. A
         // dedicated dispatcher preserves that contract across UI callbacks.
@@ -517,7 +657,12 @@ class LeoLipSyncClipRenderer(
             )
         }
 
-    private fun loadWav(url: String): ByteArray {
+    /**
+     * Test utterances arrive as raw signed PCM16LE at 24 kHz.  Keep WAV
+     * support for legacy/cache files, but do not force the streaming path
+     * through a container or MediaExtractor.
+     */
+    private fun loadAudio(url: String): ByteArray {
         if (url.startsWith(ASSET_SCHEME)) {
             return context.assets.open(url.removePrefix(ASSET_SCHEME)).use { it.readBytes() }
         }
@@ -535,14 +680,17 @@ class LeoLipSyncClipRenderer(
         }
     }
 
-    private fun decodePcm24kMono(wav: ByteArray): FloatArray {
-        require(wav.size >= 44 && String(wav, 0, 4) == "RIFF" && String(wav, 8, 4) == "WAVE") {
-            "Expected a WAV response"
+    private fun decodePcm24kMono(audio: ByteArray): FloatArray {
+        val pcmOffset = if (
+            audio.size >= 44 && String(audio, 0, 4) == "RIFF" && String(audio, 8, 4) == "WAVE"
+        ) 44 else 0
+        require((audio.size - pcmOffset) >= 2 && (audio.size - pcmOffset) % 2 == 0) {
+            "Expected signed PCM16LE mono audio"
         }
-        val samples = (wav.size - 44) / 2
+        val samples = (audio.size - pcmOffset) / 2
         return FloatArray(samples) { index ->
-            val offset = 44 + index * 2
-            val value = (wav[offset].toInt() and 0xff) or (wav[offset + 1].toInt() shl 8)
+            val offset = pcmOffset + index * 2
+            val value = (audio[offset].toInt() and 0xff) or (audio[offset + 1].toInt() shl 8)
             value.toShort() / 32768f
         }
     }
@@ -554,9 +702,6 @@ class LeoLipSyncClipRenderer(
             val r = nchw[index].roundToInt().coerceIn(0, 255)
             val g = nchw[plane + index].roundToInt().coerceIn(0, 255)
             val b = nchw[plane * 2 + index].roundToInt().coerceIn(0, 255)
-            // The original SDK scales and draws the complete model output.
-            // Boundary preservation is already learned by the checkpoint;
-            // applying another alpha ramp here double-blends and softens it.
             (0xff shl 24) or (r shl 16) or (g shl 8) or b
         }
         return Bitmap.createBitmap(pixels, side, side, Bitmap.Config.ARGB_8888)
@@ -585,6 +730,9 @@ class LeoLipSyncClipRenderer(
         const val SOURCE_WIDTH = 1248
         const val SOURCE_HEIGHT = 704
         const val CROP_SIZE = 204
+        // Blend only the crop boundary; the original full-frame video remains
+        // visible below the transparent output overlay.
+        const val FEATHER_PX = 22
 
     }
 }

@@ -3,14 +3,12 @@ package com.nanova.language.meliya.avatar
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageFormat
-import android.media.Image
 import android.media.ImageReader
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.Handler
 import android.os.HandlerThread
-import android.os.SystemClock
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -26,7 +24,13 @@ internal class LeoMediaCodecFrameDecoder(
     private val context: Context,
     private val assetPath: String,
 ) {
-    data class Frame(val bitmap: Bitmap, val presentationTimeUs: Long)
+    data class Frame(
+        /** A detached ARGB copy. It remains valid after ImageReader is closed. */
+        val bitmap: Bitmap,
+        val width: Int,
+        val height: Int,
+        val presentationTimeUs: Long,
+    )
 
     suspend fun decode(onFrame: suspend (Frame) -> Boolean) {
         val extractor = MediaExtractor()
@@ -50,7 +54,7 @@ internal class LeoMediaCodecFrameDecoder(
         // LiteAvatar's MediaCodecVideoPlayer keeps at most two inference jobs,
         // but gives ImageReader two additional slots so the codec is not
         // blocked while a superseded frame is being discarded.
-        val imageQueue = ArrayBlockingQueue<Image>(MAX_IN_FLIGHT)
+        val imageQueue = ArrayBlockingQueue<Frame>(MAX_IN_FLIGHT)
         val imageThread = HandlerThread("LeoImageReader").apply { start() }
         val reader = ImageReader.newInstance(
             width,
@@ -60,9 +64,46 @@ internal class LeoMediaCodecFrameDecoder(
         )
         reader.setOnImageAvailableListener({ source ->
             val latest = source.acquireLatestImage() ?: return@setOnImageAvailableListener
-            if (!imageQueue.offer(latest)) {
-                imageQueue.poll()?.close()
-                if (!imageQueue.offer(latest)) latest.close()
+            val frame = try {
+                // Do the one unavoidable source copy while this Image is still
+                // owned by ImageReader. On this Xiaomi, plane ByteBuffers can
+                // become inaccessible before their parent Image is closed, so
+                // manually walking them into NV21 is not safe.
+                val bitmap = Bitmap.createBitmap(
+                    latest.width,
+                    latest.height,
+                    Bitmap.Config.ARGB_8888,
+                )
+                val planes = latest.planes
+                LeoNativeFrameProcessor.yuv420ToArgb(
+                    planes[0].buffer,
+                    planes[1].buffer,
+                    planes[2].buffer,
+                    latest.width,
+                    latest.height,
+                    planes[0].rowStride,
+                    planes[0].pixelStride,
+                    planes[1].rowStride,
+                    planes[1].pixelStride,
+                    planes[2].rowStride,
+                    planes[2].pixelStride,
+                    bitmap,
+                )
+                Frame(
+                    bitmap = bitmap,
+                    width = latest.width,
+                    height = latest.height,
+                    presentationTimeUs = latest.timestamp / 1_000L,
+                )
+            } finally {
+                // Match LiteAvatar: copy out of ImageReader immediately, then
+                // close it before inference. Never keep a decoder-owned Image
+                // alive while the model is running.
+                latest.close()
+            }
+            if (!imageQueue.offer(frame)) {
+                imageQueue.poll()?.bitmap?.recycle()
+                if (!imageQueue.offer(frame)) frame.bitmap.recycle()
             }
         }, Handler(imageThread.looper))
         val codec = MediaCodec.createDecoderByType(mime)
@@ -73,8 +114,6 @@ internal class LeoMediaCodecFrameDecoder(
             var inputEnded = false
             var outputEnded = false
             var keepDecoding = true
-            var firstPresentationNs = 0L
-            var playbackStartNs = 0L
             while (!outputEnded && keepDecoding) {
                 if (!inputEnded) {
                     val inputIndex = codec.dequeueInputBuffer(CODEC_TIMEOUT_US)
@@ -105,32 +144,9 @@ internal class LeoMediaCodecFrameDecoder(
                         val render = info.size > 0
                         codec.releaseOutputBuffer(outputIndex, render)
                         if (render) {
-                            val image = imageQueue.poll(IMAGE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-                            if (image != null) {
-                                image.use {
-                                    // Decode against the source-video clock.  The SDK stores the
-                                    // first image PTS and a monotonic start instant, then schedules
-                                    // delivery from their *difference*.  Image.timestamp is a
-                                    // producer timestamp (not necessarily zero), so it must never
-                                    // be added directly to the elapsed clock.
-                                    val imageTimestampNs = it.timestamp
-                                    if (firstPresentationNs == 0L) {
-                                        firstPresentationNs = imageTimestampNs
-                                        playbackStartNs = SystemClock.elapsedRealtimeNanos()
-                                    }
-                                    val targetNs = playbackStartNs +
-                                        (imageTimestampNs - firstPresentationNs)
-                                    val delayNs = targetNs - SystemClock.elapsedRealtimeNanos()
-                                    if (delayNs > 0L) {
-                                        Thread.sleep(delayNs / 1_000_000L)
-                                    }
-                                    keepDecoding = onFrame(
-                                        // The reference player uses Image.timestamp. BufferInfo belongs
-                                        // to the released output buffer and can already refer to a
-                                        // different image when acquireLatestImage() drops frames.
-                                        Frame(yuvToBitmap(it), imageTimestampNs / 1_000L)
-                                    )
-                                }
+                            val frame = imageQueue.poll(IMAGE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                            if (frame != null) {
+                                keepDecoding = onFrame(frame)
                             }
                         }
                         outputEnded = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
@@ -142,33 +158,11 @@ internal class LeoMediaCodecFrameDecoder(
         } finally {
             runCatching { codec.stop() }
             codec.release()
-            imageQueue.forEach { it.close() }
-            imageQueue.clear()
+            while (true) imageQueue.poll()?.bitmap?.recycle() ?: break
             reader.close()
             imageThread.quitSafely()
             extractor.release()
         }
-    }
-
-    /** Native direct-plane conversion; no NV21 array or per-pixel Kotlin loop. */
-    private fun yuvToBitmap(image: Image): Bitmap {
-        val output = Bitmap.createBitmap(
-            image.width,
-            image.height,
-            Bitmap.Config.ARGB_8888,
-        )
-        val y = image.planes[0]
-        val u = image.planes[1]
-        val v = image.planes[2]
-        LeoNativeFrameProcessor.yuv420ToArgb(
-            y.buffer, u.buffer, v.buffer,
-            image.width, image.height,
-            y.rowStride, y.pixelStride,
-            u.rowStride, u.pixelStride,
-            v.rowStride, v.pixelStride,
-            output,
-        )
-        return output
     }
 
     private companion object {
@@ -176,4 +170,5 @@ internal class LeoMediaCodecFrameDecoder(
         const val IMAGE_TIMEOUT_MS = 100L
         const val MAX_IN_FLIGHT = 2
     }
+
 }

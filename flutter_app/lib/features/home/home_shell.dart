@@ -2,74 +2,93 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/meliya_theme.dart';
 import '../lesson/lesson_roadmap_screen.dart';
-import '../tutors/tutor_selection_screen.dart';
+import '../practice/practice_screen.dart';
+import '../premium/premium_screen.dart';
+import '../profile/profile_screen.dart';
+import '../vocabulary/vocabulary_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({
     required this.selectedTutor,
     required this.onChangeTutor,
+    this.onSignOut,
     super.key,
   });
+
   final String selectedTutor;
   final VoidCallback onChangeTutor;
+  final VoidCallback? onSignOut;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int index = 0;
+  int _selectedIndex = 0;
+
+  void _showUpgradeSheet() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const PremiumScreen()));
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      const LessonRoadmapScreen(),
-      const _Placeholder(Icons.chat_bubble, 'Practice'),
-      const _Placeholder(Icons.menu_book, 'Vocabulary'),
-      _Profile(
+      LessonRoadmapScreen(
+        selectedTutor: widget.selectedTutor,
+        onOpenUpgrade: _showUpgradeSheet,
+        onOpenVocabulary: () => setState(() => _selectedIndex = 2),
+      ),
+      PracticeScreen(selectedTutor: widget.selectedTutor),
+      const VocabularyScreen(),
+      ProfileScreen(
         tutorId: widget.selectedTutor,
         onChangeTutor: widget.onChangeTutor,
+        onSignOut: widget.onSignOut,
       ),
     ];
+
     return Scaffold(
-      body: IndexedStack(index: index, children: pages),
+      backgroundColor: MeliyaColors.pureBlack,
+      body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Colors.black,
-          border: Border(
-            top: BorderSide(color: MeliyaColors.border, width: .5),
-          ),
-        ),
+        color: MeliyaColors.pureBlack,
         child: SafeArea(
           top: false,
-          child: NavigationBar(
-            height: 66,
-            backgroundColor: Colors.black,
-            indicatorColor: Colors.transparent,
-            selectedIndex: index,
-            onDestinationSelected: (value) => setState(() => index = value),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.school_outlined),
-                selectedIcon: Icon(Icons.school),
-                label: 'Lessons',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.chat_bubble_outline),
-                selectedIcon: Icon(Icons.chat_bubble),
-                label: 'Practice',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book),
-                label: 'Vocabulary',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: 'Profile',
-              ),
-            ],
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                _NavBarItem(
+                  icon: Icons.school_outlined,
+                  activeIcon: Icons.school_rounded,
+                  label: 'Bài học',
+                  selected: _selectedIndex == 0,
+                  onTap: () => setState(() => _selectedIndex = 0),
+                ),
+                _NavBarItem(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  activeIcon: Icons.chat_bubble_rounded,
+                  label: 'Luyện tập',
+                  selected: _selectedIndex == 1,
+                  onTap: () => setState(() => _selectedIndex = 1),
+                ),
+                _NavBarItem(
+                  icon: Icons.book_outlined,
+                  activeIcon: Icons.book_rounded,
+                  label: 'Từ điển',
+                  selected: _selectedIndex == 2,
+                  onTap: () => setState(() => _selectedIndex = 2),
+                ),
+                _NavBarItem(
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  label: 'Hồ sơ',
+                  selected: _selectedIndex == 3,
+                  onTap: () => setState(() => _selectedIndex = 3),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -77,57 +96,43 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-class _Placeholder extends StatelessWidget {
-  const _Placeholder(this.icon, this.title);
-  final IconData icon;
-  final String title;
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 44, color: MeliyaColors.lavender),
-        const SizedBox(height: 12),
-        Text(title, style: Theme.of(context).textTheme.titleLarge),
-      ],
-    ),
-  );
-}
+class _NavBarItem extends StatelessWidget {
+  const _NavBarItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-class _Profile extends StatelessWidget {
-  const _Profile({required this.tutorId, required this.onChangeTutor});
-  final String tutorId;
-  final VoidCallback onChangeTutor;
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Profile', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 24),
-          ListTile(
-            contentPadding: const EdgeInsets.all(12),
-            tileColor: MeliyaColors.card,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            leading: ClipOval(
-              child: Image.asset(
-                tutorId == 'stella' ? Tutors.stella.image : Tutors.leo.image,
-                width: 52,
-                height: 52,
-                fit: BoxFit.cover,
+  Widget build(BuildContext context) {
+    final color = selected ? MeliyaColors.lavender : const Color(0xFF7D7D88);
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(selected ? activeIcon : icon, size: 24, color: color),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: color,
               ),
             ),
-            title: Text(tutorId == 'stella' ? 'Stella' : 'Leo'),
-            subtitle: const Text('Your AI tutor'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: onChangeTutor,
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

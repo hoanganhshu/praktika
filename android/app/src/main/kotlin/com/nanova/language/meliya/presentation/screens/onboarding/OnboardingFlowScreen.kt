@@ -29,7 +29,6 @@ import com.nanova.language.meliya.core.designsystem.ContinueButtonBar
 import com.nanova.language.meliya.presentation.screens.onboarding.common.Ink
 import com.nanova.language.meliya.presentation.screens.onboarding.common.Muted
 import com.nanova.language.meliya.presentation.screens.onboarding.common.OnboardingStepState
-import com.nanova.language.meliya.presentation.screens.onboarding.common.onboardingPages
 import com.nanova.language.meliya.presentation.screens.onboarding.current_level.CurrentLevelScreen
 import com.nanova.language.meliya.presentation.screens.onboarding.gender.GenderScreen
 import com.nanova.language.meliya.presentation.screens.onboarding.interests.InterestsScreen
@@ -78,7 +77,7 @@ fun OnboardingFlowScreen(
 
     fun toggle(id: String) {
         val current = selected[page].orEmpty()
-        val multiple = onboardingPages[page]?.multi == true || page in 17..19
+        val multiple = page in listOf(8, 9, 11, 12, 17, 18, 19)
         selected[page] = if (!multiple) setOf(id) else if (id in current) current - id else current + id
     }
 
@@ -147,7 +146,7 @@ fun OnboardingFlowScreen(
             }
             Column(
                 modifier = pageContentModifier,
-                horizontalAlignment = if (onboardingPages.getValue(page).center) Alignment.CenterHorizontally else Alignment.Start
+                horizontalAlignment = if (page in listOf(2, 3, 4, 6, 15, 17, 18, 19, 22, 23)) Alignment.CenterHorizontally else Alignment.Start
             ) {
                 if (!usesOwnScrollableLayout) {
                     Spacer(Modifier.height(if (page == 3) 18.dp else 20.dp))

@@ -49,7 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.nanova.language.meliya.R
 import com.nanova.language.meliya.core.theme.PraktikaColors
 import com.nanova.language.meliya.presentation.screens.onboarding.common.OnboardingStepState
@@ -88,9 +88,19 @@ fun VocabularyResultScreen(
     )
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "Vocabulary result", widthDp = 393, heightDp = 852)
+@androidx.compose.ui.tooling.preview.Preview(name = "Vocabulary result", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFF121214)
 @Composable
-private fun VocabularyResultPreview() = com.nanova.language.meliya.presentation.preview.OnboardingPreviewContent(20)
+private fun VocabularyResultPreview() {
+    VocabularyResultContent(
+        email = "demo@meliya.app",
+        isValidEmail = true,
+        isLoading = false,
+        onEmailChange = {},
+        onSubmit = {},
+        onBack = {},
+        showTopBar = true
+    )
+}
 
 /**
  * Overload for integration with OnboardingFlowScreen.

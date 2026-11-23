@@ -1,12 +1,5 @@
 package com.nanova.language.meliya.presentation.screens.avatar
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import android.view.TextureView
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
@@ -57,9 +50,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +60,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -90,9 +81,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.async
+import java.util.concurrent.ArrayBlockingQueue
 import com.nanova.language.meliya.avatar.LeoLipSyncClipRenderer
 import com.nanova.language.meliya.avatar.LeoAvatarContract
 import com.nanova.language.meliya.avatar.LeoLipSyncRuntime
@@ -109,6 +103,60 @@ private val MicPurple = Color(0xFF6929F8)
 private val MicActiveRed = Color(0xFFEF4444)
 private val HintPillBg = Color(0xFFF1ECFD)
 private val HintPillText = Color(0xFF864DF8)
+
+/**
+ * Port of LiteAvatar's AvatarVideoPlayer frame scheduler. It samples the
+ * currently displayed TextureView on a fixed video cadence, retains no more
+ * than two frames and replaces stale work rather than allowing latency to
+ * accumulate behind inference.
+ */
+private class TextureViewFrameScheduler(
+    private val textureView: () -> TextureView?,
+    private val frameIntervalMs: Long,
+) {
+    private val handler = Handler(Looper.getMainLooper())
+    private val frames = ArrayBlockingQueue<android.graphics.Bitmap>(2)
+    private var running = false
+    private var nextFrameTimeMs = 0L
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!running) return
+            textureView()?.takeIf { it.isAvailable }?.getBitmap()?.let { bitmap ->
+                if (!frames.offer(bitmap)) {
+                    frames.poll()?.recycle()
+                    if (!frames.offer(bitmap)) bitmap.recycle()
+                }
+            }
+            if (nextFrameTimeMs == 0L) nextFrameTimeMs = SystemClock.uptimeMillis()
+            nextFrameTimeMs += frameIntervalMs
+            handler.postDelayed(this, (nextFrameTimeMs - SystemClock.uptimeMillis()).coerceAtLeast(0L))
+        }
+    }
+
+    fun start() {
+        if (running) return
+        running = true
+        nextFrameTimeMs = SystemClock.uptimeMillis()
+        handler.post(tick)
+    }
+
+    /** Equivalent to acquireLatestImage(): keep the newest captured image. */
+    fun takeLatest(): android.graphics.Bitmap? {
+        var latest = frames.poll() ?: return null
+        while (true) {
+            val newer = frames.poll() ?: break
+            latest.recycle()
+            latest = newer
+        }
+        return latest
+    }
+
+    fun stop() {
+        running = false
+        handler.removeCallbacks(tick)
+        while (true) frames.poll()?.recycle() ?: break
+    }
+}
 
 private enum class AvatarRenderMode {
     CHECKPOINT,
@@ -152,10 +200,18 @@ fun AvatarTutorScreen(
 
     if (!state.isTutorSelectionResolved || state.tutor == null) return
 
+    val speechState = rememberAvatarSpeechController(
+        isMicActive = state.isMicActive,
+        onMicStateChange = viewModel::setMicActive,
+        onInputTextChange = viewModel::onInputTextChange
+    )
+
     AvatarTutorContent(
         state = state,
         onBack = onBack,
-        onMicStateChange = viewModel::setMicActive,
+        speechStatus = speechState.speechStatus,
+        partialTranscript = speechState.partialTranscript,
+        onToggleMic = speechState.toggleMic,
         onToggleMute = viewModel::toggleMute,
         onToggleCamera = viewModel::toggleCamera,
         onToggleFullscreen = viewModel::toggleFullscreen,
@@ -177,15 +233,17 @@ fun AvatarTutorScreen(
 fun AvatarTutorContent(
     state: AvatarTutorUiState,
     onBack: () -> Unit,
-    onMicStateChange: (Boolean) -> Unit,
-    onToggleMute: () -> Unit,
-    onToggleCamera: () -> Unit,
-    onToggleFullscreen: () -> Unit,
-    onToggleTranslation: (String) -> Unit,
-    onPlayAudio: (String) -> Unit,
-    onInputTextChange: (String) -> Unit,
-    onSendText: (String) -> Unit,
-    onHintClick: () -> Unit,
+    speechStatus: String? = null,
+    partialTranscript: String = "",
+    onToggleMic: () -> Unit = {},
+    onToggleMute: () -> Unit = {},
+    onToggleCamera: () -> Unit = {},
+    onToggleFullscreen: () -> Unit = {},
+    onToggleTranslation: (String) -> Unit = {},
+    onPlayAudio: (String) -> Unit = {},
+    onInputTextChange: (String) -> Unit = {},
+    onSendText: (String) -> Unit = {},
+    onHintClick: () -> Unit = {},
     onSubmitActivity: (LessonPracticeActivity, Int?) -> Unit = { _, _ -> },
     onCompleteLesson: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
@@ -193,78 +251,7 @@ fun AvatarTutorContent(
 ) {
     val listState = rememberLazyListState()
     val orderedMessages = remember(state.messages) { state.messages.sortedBy { it.timestamp } }
-    val context = LocalContext.current
-    var speechStatus by remember { mutableStateOf<String?>(null) }
-    var partialTranscript by remember { mutableStateOf("") }
-    var startAfterPermission by remember { mutableStateOf(false) }
     val avatarRenderMode = AvatarRenderMode.PRAKTIKA
-    val speechRecognizer = remember {
-        if (SpeechRecognizer.isRecognitionAvailable(context)) SpeechRecognizer.createSpeechRecognizer(context) else null
-    }
-    val recognitionIntent = remember {
-        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-        }
-    }
-    fun startRecognition() {
-        if (speechRecognizer == null) {
-            speechStatus = "Thiết bị không hỗ trợ nhận diện giọng nói"
-            return
-        }
-        partialTranscript = ""
-        speechStatus = "Đang chuẩn bị micro…"
-        onMicStateChange(true)
-        speechRecognizer.startListening(recognitionIntent)
-    }
-    val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted && startAfterPermission) startRecognition()
-        else if (!granted) speechStatus = "Cần quyền micro để nhận diện giọng nói"
-        startAfterPermission = false
-    }
-    DisposableEffect(speechRecognizer) {
-        speechRecognizer?.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { speechStatus = "Đang nghe…" }
-            override fun onBeginningOfSpeech() { speechStatus = "Đang nhận giọng nói…" }
-            override fun onRmsChanged(rmsdB: Float) = Unit
-            override fun onBufferReceived(buffer: ByteArray?) = Unit
-            override fun onEndOfSpeech() {
-                speechStatus = "Đang nhận diện…"
-                onMicStateChange(false)
-            }
-            override fun onError(error: Int) {
-                onMicStateChange(false)
-                speechStatus = when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH -> "Không nghe rõ, hãy thử lại"
-                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Không phát hiện giọng nói"
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Chưa có quyền sử dụng micro"
-                    else -> "Nhận diện thất bại, hãy thử lại"
-                }
-            }
-            override fun onResults(results: Bundle?) {
-                val transcript = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull()?.trim().orEmpty()
-                onMicStateChange(false)
-                partialTranscript = ""
-                if (transcript.isNotBlank()) {
-                    onInputTextChange(transcript)
-                    speechStatus = "Đã nhận diện — kiểm tra rồi bấm gửi"
-                } else speechStatus = "Không nghe rõ, hãy thử lại"
-            }
-            override fun onPartialResults(partialResults: Bundle?) {
-                partialTranscript = partialResults
-                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull().orEmpty()
-                speechStatus = if (partialTranscript.isBlank()) "Đang nghe…" else "Đang nhận: $partialTranscript"
-            }
-            override fun onEvent(eventType: Int, params: Bundle?) = Unit
-        })
-        onDispose {
-            speechRecognizer?.cancel()
-            speechRecognizer?.destroy()
-        }
-    }
 
     LaunchedEffect(orderedMessages.size, state.isGenerating, state.errorMessage) {
         if (orderedMessages.isEmpty() && !state.isGenerating) return@LaunchedEffect
@@ -393,17 +380,7 @@ fun AvatarTutorContent(
                 partialTranscript = partialTranscript,
                 hintPrompt = state.hintPrompt,
                 onHintClick = onHintClick,
-                onToggleMic = {
-                    if (state.isMicActive) {
-                        speechRecognizer?.stopListening()
-                        speechStatus = "Đang nhận diện…"
-                    } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                        startRecognition()
-                    } else {
-                        startAfterPermission = true
-                        microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                },
+                onToggleMic = onToggleMic,
                 onInputTextChange = onInputTextChange,
                 onSendText = onSendText,
                 onMoreOptionsClick = onMoreOptionsClick
@@ -790,6 +767,85 @@ private fun TutorVideoFeedCard(
     onToggleFullscreen: () -> Unit,
     onDiagnosticsChange: (AvatarRenderDiagnostics) -> Unit,
 ) {
+    val isInspection = LocalInspectionMode.current
+    if (isInspection) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(28.dp))
+                .background(Color(0xFF0F172A))
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.tutor_leo),
+                contentDescription = tutorName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Floating Action Controls: Expand (Bottom Left)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable { onToggleFullscreen() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_fullscreen_expand),
+                    contentDescription = "Full screen",
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
+            // Floating Action Controls: Audio & Video Toggle (Bottom Right)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .clickable { onToggleMute() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_volume_up),
+                        contentDescription = "Toggle sound",
+                        tint = if (isMuted) Color(0xFFFF5252) else Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .clickable { onToggleCamera() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_videocam),
+                        contentDescription = "Toggle camera",
+                        tint = if (!isCameraOn) Color(0xFFFF5252) else Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+        return
+    }
+
     val context = LocalContext.current
     val renderer = remember(tutorId) { LeoLipSyncClipRenderer(context, tutorId) }
     val idleVideoUri = remember(idleVideoAsset) { "asset:///$idleVideoAsset" }
@@ -808,6 +864,15 @@ private fun TutorVideoFeedCard(
         }
     }
     val audioPlayer = remember { ExoPlayer.Builder(context).build() }
+    // The reference AvatarVideoPlayer captures this exact TextureView. It is
+    // the single source of truth for playback position and source pixels.
+    var avatarTextureView by remember { mutableStateOf<TextureView?>(null) }
+    val textureFrameScheduler = remember(tutorId) {
+        TextureViewFrameScheduler(
+            textureView = { avatarTextureView },
+            frameIntervalMs = (1_000.0 / LeoAvatarContract.FPS).toLong(),
+        )
+    }
     var processedFrame by remember(audioUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var isPreparingLipSync by remember(audioUrl) { mutableStateOf(false) }
     var renderedFrameCount by remember(audioUrl) { mutableStateOf(0) }
@@ -884,12 +949,13 @@ private fun TutorVideoFeedCard(
             audioPlayer.prepare()
             publish(AvatarRenderPhase.RENDERING, "Đang khởi tạo audio encoder và lip model")
             if (renderMode == AvatarRenderMode.PRAKTIKA) {
+                textureFrameScheduler.start()
                 val readyFrames = mutableMapOf<Int, android.graphics.Bitmap>()
                 var streamTotal = 0
                 var streamDurationMs = 0L
                 val playbackStarted = java.util.concurrent.atomic.AtomicBoolean(false)
                 var streamRenderCompletedMs: Long? = null
-                val audioTargetFrame = java.util.concurrent.atomic.AtomicInteger(0)
+                val videoTargetFrame = java.util.concurrent.atomic.AtomicInteger(0)
                 val renderDeferred = async {
                 val selectedConfiguration = LeoGpuRuntimePool.selectedConfiguration(context, tutorId)
                     val selectedAccelerator = selectedConfiguration.accelerator
@@ -922,7 +988,10 @@ private fun TutorVideoFeedCard(
                             }
                         },
                         targetFrameIndex = {
-                            if (playbackStarted.get()) audioTargetFrame.get() else null
+                            videoTargetFrame.get()
+                        },
+                        captureDisplayedFrame = {
+                            textureFrameScheduler.takeLatest()
                         },
                     )
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
@@ -946,6 +1015,8 @@ private fun TutorVideoFeedCard(
                 ) {
                     kotlinx.coroutines.delay(8)
                 }
+                // Capture two opening frames from the paused first video image,
+                // then start video and audio from the same zero point.
                 videoPlayer.pause()
                 audioPlayer.seekTo(0)
                 // Do not block rendering on STATE_READY. Media3 can remain in
@@ -953,6 +1024,8 @@ private fun TutorVideoFeedCard(
                 // mode switch. Praktika starts the clock immediately and lets
                 // the player become ready in parallel with the frame producer.
                 audioPlayer.play()
+                videoPlayer.seekTo(0)
+                videoPlayer.play()
                 playbackStarted.set(true)
                 isPreparingLipSync = false
                 var displayedIndex = -1
@@ -961,14 +1034,12 @@ private fun TutorVideoFeedCard(
                     audioPlayer.currentPosition < streamDurationMs
                 ) {
                     val lastIndex = (streamTotal - 1).coerceAtLeast(0)
-                    val index = (audioPlayer.currentPosition * LeoAvatarContract.FPS / 1_000L)
+                    val index = (videoPlayer.currentPosition * LeoAvatarContract.FPS / 1_000L)
                         .toInt().coerceIn(0, lastIndex)
-                    audioTargetFrame.set(index)
-                    // Audio is the master clock. Never pause speech for a late
-                    // visual frame: select the newest generated frame not newer
-                    // than audio, drop superseded frames, and keep the current
-                    // bitmap if inference has not caught up yet. This matches
-                    // the reference SDK's real-time frame-dropping policy.
+                    videoTargetFrame.set(index)
+                    // The displayed ExoPlayer frame is the master clock, like
+                    // LiteAvatar's 40ms AvatarVideoPlayer scheduler. Late work
+                    // is discarded rather than delaying either player.
                     val selectedIndex = readyFrames.keys
                         .filter { it <= index }
                         .maxOrNull()
@@ -993,13 +1064,14 @@ private fun TutorVideoFeedCard(
                             )
                         }
                     }
-                    kotlinx.coroutines.delay(5)
+                    kotlinx.coroutines.delay((1_000.0 / LeoAvatarContract.FPS).toLong())
                 }
                 // Stop producing frames that can no longer be shown. Waiting
                 // for a slow model after audio ends made a 10-second response
                 // appear to take 27 seconds.
                 renderDeferred.cancel()
                 runCatching { renderDeferred.await() }
+                textureFrameScheduler.stop()
                 readyFrames.values.forEach { it.recycle() }
                 readyFrames.clear()
                 processedFrame = null
@@ -1094,6 +1166,7 @@ private fun TutorVideoFeedCard(
             )
         }
             .onFailure { error ->
+                textureFrameScheduler.stop()
                 if (error is kotlinx.coroutines.CancellationException) {
                     Log.i("LeoLipSync", "Render cancelled because the mode/screen changed")
                     return@onFailure
@@ -1111,6 +1184,7 @@ private fun TutorVideoFeedCard(
     }
     DisposableEffect(videoPlayer, audioPlayer) {
         onDispose {
+            textureFrameScheduler.stop()
             videoPlayer.release()
             audioPlayer.release()
         }
@@ -1130,6 +1204,7 @@ private fun TutorVideoFeedCard(
                         // through GPU textures. Avoid PlayerView's SurfaceView,
                         // which lives in a separate surface/color pipeline.
                         videoPlayer.setVideoTextureView(this)
+                        avatarTextureView = this
                     }
                 },
                 modifier = Modifier.fillMaxSize()
@@ -1544,18 +1619,27 @@ private fun BottomInteractiveBar(
 private fun AvatarTutorPreview() {
     PraktikaTheme(darkTheme = false) {
         AvatarTutorContent(
-            state = AvatarTutorUiState(),
-            onBack = {},
-            onMicStateChange = {},
-            onToggleMute = {},
-            onToggleCamera = {},
-            onToggleFullscreen = {},
-            onToggleTranslation = {},
-            onPlayAudio = {},
-            onInputTextChange = {},
-            onSendText = {},
-            onHintClick = {},
-            onCompleteLesson = {}
+            state = AvatarTutorUiState(
+                tutorName = "Leo",
+                messages = listOf(
+                    ChatMessage(
+                        id = "1",
+                        sender = MessageSender.USER,
+                        text = "I want to learn about my country."
+                    ),
+                    ChatMessage(
+                        id = "2",
+                        sender = MessageSender.TUTOR,
+                        text = "That sounds great, Myname! We can talk about your country and practice English together"
+                    ),
+                    ChatMessage(
+                        id = "3",
+                        sender = MessageSender.TUTOR,
+                        text = "Can you tell me the name of your country? Then, I can ask you some questions or share some facts about it"
+                    )
+                )
+            ),
+            onBack = {}
         )
     }
 }

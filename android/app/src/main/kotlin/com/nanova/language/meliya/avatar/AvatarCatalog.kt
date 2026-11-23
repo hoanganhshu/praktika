@@ -27,6 +27,13 @@ object AvatarCatalog {
         cropSize = 221,
         modelProfiles = listOf(
             LeoAvatarContract.ModelProfile(
+                key = "stella_128",
+                version = "stella-compact-128-best-v1",
+                imageSize = 128,
+                modelAsset = "models/stella_lipsync_compact_128_best_fp32.tflite",
+                idleCropAsset = null,
+            ),
+            LeoAvatarContract.ModelProfile(
                 key = "stella_224",
                 version = "stella-compact-224-best-v1",
                 imageSize = 224,

@@ -77,6 +77,22 @@ public class TtsAudioController {
                 "SELECT status FROM tts_audio_cache WHERE text_hash=? AND language_code=? AND voice_id=? AND speaking_rate=? AND emotion=?",
                 String.class, textHash, languageCode, voiceId, speakingRate, emotion
         );
+        // A READY database row is not sufficient: containers can be replaced.
+        // Regenerate when the durable audio object is absent.
+        if ("READY".equals(currentStatus) && !Files.isRegularFile(googleTts.resolveAudio(cacheKey))) {
+            jdbc.update(
+                    "UPDATE tts_audio_cache SET status='PENDING', storage_url=NULL, error_message=NULL, updated_at=now() WHERE cache_key=?",
+                    cacheKey
+            );
+            currentStatus = "PENDING";
+        }
+        if ("FAILED".equals(currentStatus)) {
+            jdbc.update(
+                    "UPDATE tts_audio_cache SET status='PENDING', storage_url=NULL, error_message=NULL, updated_at=now() WHERE cache_key=?",
+                    cacheKey
+            );
+            currentStatus = "PENDING";
+        }
         if ("PENDING".equals(currentStatus) && googleTts.isEnabled()) {
             try {
                 googleTts.synthesize(cacheKey, text, languageCode, voiceId, speakingRate);

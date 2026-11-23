@@ -34,6 +34,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.tooling.preview.Preview
+import com.nanova.language.meliya.core.theme.PraktikaTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -656,5 +658,24 @@ private fun HandwritingBottomSection(
                 )
             }
         }
+    }
+}
+
+@Preview(name = "Handwriting Screen", showBackground = true, widthDp = 393, heightDp = 852)
+@Composable
+private fun HandwritingScreenPreview() {
+    PraktikaTheme(darkTheme = true) {
+        HandwritingScreen(
+            uiState = HandwritingUiState(),
+            onBack = {},
+            onSelectChar = {},
+            onToggleFreeWrite = {},
+            onToggleStrokeGuide = {},
+            onToggleStrokeOrder = {},
+            onPlayAudio = {},
+            onAddStroke = { _, _, _ -> },
+            onClearCanvas = {},
+            onSearchQueryChange = {}
+        )
     }
 }

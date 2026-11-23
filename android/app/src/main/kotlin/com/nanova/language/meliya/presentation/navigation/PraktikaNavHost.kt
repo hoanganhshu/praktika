@@ -26,7 +26,7 @@ import com.nanova.language.meliya.presentation.screens.nativelanguage.NativeLang
 import com.nanova.language.meliya.presentation.screens.adjustplan.AdjustPlanScreen
 import com.nanova.language.meliya.presentation.screens.streak.DayStreakScreen
 import com.nanova.language.meliya.presentation.screens.tutor.TutorSelectionScreen
-import com.nanova.language.meliya.presentation.screens.library.PremiumScreen
+import com.nanova.language.meliya.presentation.screens.premium.PremiumScreen
 import com.nanova.language.meliya.presentation.screens.wordofday.WordOfDayScreen
 import com.nanova.language.meliya.presentation.screens.completedlessons.CompletedLessonsScreen
 import com.nanova.language.meliya.presentation.screens.practicecollections.PracticeCollectionsScreen
@@ -103,7 +103,7 @@ fun PraktikaNavHost(
                     if (returnToConversation) {
                         navController.popBackStack()
                     } else {
-                        navController.navigate(ScreenRoute.LearnMap) {
+                        navController.navigate(ScreenRoute.Home) {
                             popUpTo(ScreenRoute.LanguageSelection) { inclusive = true }
                         }
                     }

@@ -14,8 +14,7 @@ import com.nanova.language.meliya.presentation.screens.adjustplan.TopicModule
 import com.nanova.language.meliya.presentation.screens.applanguage.AppLanguageContent
 import com.nanova.language.meliya.presentation.screens.applanguage.AppLanguageItem
 import com.nanova.language.meliya.presentation.screens.applanguage.AppLanguageUiState
-import com.nanova.language.meliya.presentation.screens.learn_map.LearnMapScreen
-import com.nanova.language.meliya.presentation.screens.library.PremiumContent
+import com.nanova.language.meliya.presentation.screens.premium.PremiumContent
 import com.nanova.language.meliya.presentation.screens.vocabulary.VocabularyContent
 import com.nanova.language.meliya.presentation.screens.vocabulary.VocabularyUiState
 import com.nanova.language.meliya.presentation.screens.vocabularydeck.VocabularyDeckContent
@@ -78,10 +77,6 @@ internal fun LessonRoadmapPreviewContent() {
         onSelectLesson = {}, onUpgradeClick = {}, onLanguageClick = {}
     )
 }
-
-@Preview(name = "Journey map", group = "Main", widthDp = PHONE_WIDTH, heightDp = PHONE_HEIGHT)
-@Composable
-internal fun LearnMapPreviewContent() = LearnMapScreen(onTabSelected = {}, onStartLesson = {})
 
 @Preview(name = "Practice", group = "Main", widthDp = PHONE_WIDTH, heightDp = PHONE_HEIGHT)
 @Composable
@@ -215,16 +210,18 @@ internal fun TodayFlashcardPreviewContent() {
 @Preview(name = "Pronunciation", group = "Practice", widthDp = PHONE_WIDTH, heightDp = PHONE_HEIGHT)
 @Composable
 internal fun PronunciationPreviewContent() {
-    PronunciationContent(
-        uiState = PronunciationUiState(),
-        onBack = {},
-        onNavigateHistory = {},
-        onPreviousWord = {},
-        onNextWord = {},
-        onPlayNormalAudio = {},
-        onPlaySlowAudio = {},
-        onToggleRecording = {}
-    )
+    com.nanova.language.meliya.core.theme.PraktikaTheme(darkTheme = true) {
+        PronunciationContent(
+            uiState = PronunciationUiState(),
+            onBack = {},
+            onNavigateHistory = {},
+            onPreviousWord = {},
+            onNextWord = {},
+            onPlayNormalAudio = {},
+            onPlaySlowAudio = {},
+            onToggleRecording = {}
+        )
+    }
 }
 
 @Preview(name = "Handwriting", group = "Practice", widthDp = PHONE_WIDTH, heightDp = PHONE_HEIGHT)

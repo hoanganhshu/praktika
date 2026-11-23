@@ -1,14 +1,5 @@
 package com.nanova.language.meliya.presentation.screens.pronunciation
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Bundle
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -66,8 +57,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.nanova.language.meliya.R
 
@@ -89,53 +78,13 @@ fun PronunciationScreen(
     viewModel: PronunciationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
-    val speechRecognizer = remember {
-        if (SpeechRecognizer.isRecognitionAvailable(context)) SpeechRecognizer.createSpeechRecognizer(context) else null
-    }
-    val recognitionIntent = remember {
-        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-        }
-    }
-    DisposableEffect(speechRecognizer) {
-        speechRecognizer?.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) = Unit
-            override fun onBeginningOfSpeech() = Unit
-            override fun onRmsChanged(rmsdB: Float) = Unit
-            override fun onBufferReceived(buffer: ByteArray?) = Unit
-            override fun onEndOfSpeech() = viewModel.stopRecording()
-            override fun onError(error: Int) {
-                val message = when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH -> "Không nghe rõ, hãy thử lại"
-                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Không phát hiện giọng nói"
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Chưa có quyền sử dụng micro"
-                    else -> "Không thể nhận diện phát âm, hãy thử lại"
-                }
-                viewModel.onRecognitionError(message)
-            }
-            override fun onResults(results: Bundle?) {
-                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (text.isNullOrBlank()) viewModel.onRecognitionError("Không nghe rõ, hãy thử lại")
-                else viewModel.onRecognitionResult(text)
-            }
-            override fun onPartialResults(partialResults: Bundle?) = Unit
-            override fun onEvent(eventType: Int, params: Bundle?) = Unit
-        })
-        onDispose {
-            speechRecognizer?.cancel()
-            speechRecognizer?.destroy()
-        }
-    }
-    val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            viewModel.startRecording()
-            speechRecognizer?.startListening(recognitionIntent)
-        } else viewModel.onRecognitionError("Chưa có quyền sử dụng micro")
-    }
+    val speechState = rememberPronunciationSpeechController(
+        isRecording = uiState.isRecording,
+        onStartRecording = { viewModel.startRecording() },
+        onStopRecording = { viewModel.stopRecording() },
+        onRecognitionResult = { viewModel.onRecognitionResult(it) },
+        onRecognitionError = { viewModel.onRecognitionError(it) }
+    )
 
     PronunciationContent(
         uiState = uiState,
@@ -145,18 +94,7 @@ fun PronunciationScreen(
         onNextWord = { viewModel.nextWord() },
         onPlayNormalAudio = { viewModel.playNormalAudio() },
         onPlaySlowAudio = { viewModel.playSlowAudio() },
-        onToggleRecording = {
-            if (uiState.isRecording) {
-                speechRecognizer?.stopListening()
-            } else if (speechRecognizer == null) {
-                viewModel.onRecognitionError("Thiết bị không hỗ trợ nhận diện giọng nói")
-            } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                viewModel.startRecording()
-                speechRecognizer.startListening(recognitionIntent)
-            } else {
-                microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-            }
-        }
+        onToggleRecording = speechState.toggleRecording
     )
 }
 
@@ -217,10 +155,6 @@ fun PronunciationContent(
                     onPlaySlow = onPlaySlowAudio
                 )
 
-                // Community Feed & Top Scorers
-                CommunityScorersSection(
-                    scorers = uiState.topScorers
-                )
             }
 
             // 3. Bottom Voice Recording Panel
@@ -570,83 +504,12 @@ private fun PronunciationWordCard(
                     )
                 }
 
-                // Slower (Turtle) Audio Speed Button
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(ColorButtonDark)
-                        .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onPlaySlow
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_turtle),
-                        contentDescription = "Nghe phát âm chậm",
-                        tint = if (isPlayingSlow) Color(0xFF38BDF8) else Color(0xFFD1D5DB),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+
             }
         }
     }
 }
 
-@Composable
-private fun CommunityScorersSection(
-    scorers: List<CommunityScorerItem>
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Community Button: "Xem người khác phát âm"
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(ColorCardSecondary)
-                .clickable { /* View other learners pronunciation */ },
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_community_chat),
-                    contentDescription = "Community",
-                    tint = Color(0xFFD1D5DB),
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    text = "Xem người khác phát âm",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFFE5E7EB)
-                )
-            }
-        }
-
-        // Horizontal Row of High Scorers
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            scorers.forEach { scorer ->
-                ScorerBadgeItem(scorer = scorer)
-            }
-        }
-    }
-}
 
 @Composable
 private fun ScorerBadgeItem(
@@ -822,17 +685,25 @@ private fun BottomVoiceRecordingBar(
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(name = "Pronunciation screen", widthDp = 393, heightDp = 852)
+@androidx.compose.ui.tooling.preview.Preview(
+    name = "Pronunciation screen",
+    showBackground = true,
+    backgroundColor = 0xFF0E0E11,
+    widthDp = 393,
+    heightDp = 852
+)
 @Composable
 private fun PronunciationScreenPreview() {
-    PronunciationContent(
-        uiState = PronunciationUiState(),
-        onBack = {},
-        onNavigateHistory = {},
-        onPreviousWord = {},
-        onNextWord = {},
-        onPlayNormalAudio = {},
-        onPlaySlowAudio = {},
-        onToggleRecording = {}
-    )
+    com.nanova.language.meliya.core.theme.PraktikaTheme(darkTheme = true) {
+        PronunciationContent(
+            uiState = PronunciationUiState(),
+            onBack = {},
+            onNavigateHistory = {},
+            onPreviousWord = {},
+            onNextWord = {},
+            onPlayNormalAudio = {},
+            onPlaySlowAudio = {},
+            onToggleRecording = {}
+        )
+    }
 }

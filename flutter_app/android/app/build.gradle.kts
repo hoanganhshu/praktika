@@ -19,7 +19,9 @@ android {
         applicationId = "com.nanova.language.meliya_flutter"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // LiteRT GPU delegates require Android 7.0+. This matches the
+        // original avatar engine and avoids silently falling back to an APK model.
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -36,6 +38,30 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    sourceSets.getByName("main") {
+        java.srcDir("../../../android/app/src/main/kotlin/com/nanova/language/meliya/avatar")
+        assets.srcDir("../../../android/app/src/main/assets")
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("../../../android/app/src/main/cpp/CMakeLists.txt")
+        }
+    }
+}
+
+dependencies {
+    // The reference LiteAvatar player keeps the idle clip on an Android
+    // TextureView/Surface.  Keeping the video on this native surface avoids
+    // decoding every frame back through Flutter while the avatar is idle.
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("com.google.ai.edge.litert:litert:1.4.0")
+    implementation("com.google.ai.edge.litert:litert-gpu:1.4.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("com.google.dagger:hilt-android:2.51.1")
+    implementation("javax.inject:javax.inject:1")
 }
 
 kotlin {

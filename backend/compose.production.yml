@@ -30,6 +30,9 @@ services:
       DB_USERNAME: meliya
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       SERVER_PORT: 8080
+      # Public URL used in signed/verified runtime model manifests.
+      MELIYA_PUBLIC_BASE_URL: ${MELIYA_PUBLIC_BASE_URL:-https://api.sumispeak.io.vn}
+      MELIYA_TTS_OUTPUT_DIR: /srv/meliya/media/tts-cache
     ports:
       # The API stays private until a domain and HTTPS reverse proxy are configured.
       - "127.0.0.1:8080:8080"

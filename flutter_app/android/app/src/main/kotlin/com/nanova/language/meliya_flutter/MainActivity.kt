@@ -28,7 +28,7 @@ class MainActivity : FlutterActivity() {
         // full-frame source.  Larger prerolls retain captured TextureView
         // frames and can stall before the Flutter event receives bufferReady.
         // Second-turn quality is protected by the fixed render cadence below.
-        const val PRIME_FRAME_COUNT = 2
+        const val PRIME_FRAME_COUNT = 3
         const val LIP_FPS = 24
     }
     @Volatile private var frameSink: EventChannel.EventSink? = null
@@ -82,7 +82,7 @@ class MainActivity : FlutterActivity() {
                     renderStops[requestId]?.set(true)
                     renderPlaybackStarts.remove(requestId)
                     nativeFrameBuffers.remove(requestId)?.values?.forEach { bitmap ->
-                        if (!bitmap.isRecycled) bitmap.recycle()
+                        releaseOrRecycleBitmap(bitmap)
                     }
                     if (preserveVisual) {
                         nativeAvatarSurface?.stopSpeechKeepingPresentedFrame()
@@ -154,6 +154,11 @@ class MainActivity : FlutterActivity() {
                         result.error("bad_model", "The selected downloaded model is required", null)
                         return@setMethodCallHandler
                     }
+                    // Cooperatively cancel any prior queued/running turn so the single-thread
+                    // renderExecutor is never blocked behind an older utterance.
+                    renderStops.forEach { (id, flag) ->
+                        if (id != requestId) flag.set(true)
+                    }
                     renderExecutor.execute {
                         runCatching {
                             runBlocking {
@@ -183,23 +188,19 @@ class MainActivity : FlutterActivity() {
                                     accelerator = accelerator,
                                     modelProfile = baseProfile,
                                     downloadedModelPath = modelPath,
-                                    // Fixed PCM is used while the backend is offline. Render
-                                    // every 128px frame in this deterministic test route; an
-                                    // adaptive skip can persist from the first utterance and
-                                    // makes the second one visibly less smooth.
-                                    modelFrameSkip = 1,
+                                    modelFrameSkip = frameSkip,
                                     persistFrames = false,
-                                    // Allow two frames before audio starts. Once audio is
-                                    // running, follow its native start epoch and stay only
-                                    // one frame ahead. The renderer discards stale indexes.
+                                    // Allow three frames (~125ms) before audio starts. Once audio is
+                                    // running, stay two frames ahead (~83ms) so slow devices finish
+                                    // rendering in time for the spoken audio clock.
                                     targetFrameIndex = {
                                         val startedAt = playbackStartedAt.get()
                                         if (startedAt == 0L) {
                                             PRIME_FRAME_COUNT - 1
                                         } else {
-                                            nativeAvatarSurface?.speechFrameIndex(LIP_FPS)?.plus(1)
+                                            nativeAvatarSurface?.speechFrameIndex(LIP_FPS)?.plus(2)
                                                 ?: (((SystemClock.elapsedRealtimeNanos() - startedAt) * LIP_FPS) /
-                                                    1_000_000_000L).toInt() + 1
+                                                    1_000_000_000L).toInt() + 2
                                         }
                                     },
                                     // Match the reference TextureView route rather than
@@ -210,15 +211,14 @@ class MainActivity : FlutterActivity() {
                                     onBitmapReady = { index, total, durationMs, bitmap ->
                                         // Cancellation is cooperative: the previous
                                         // inference call may finish after Flutter has
-                                        // already started a replacement turn. Do not let
-                                        // that trailing full-frame bitmap survive in its
-                                        // captured lambda until GC runs.
+                                        // already started a replacement turn. Return
+                                        // bitmaps to the pool rather than triggering GC.
                                         if (stopRequested.get()) {
-                                            if (!bitmap.isRecycled) bitmap.recycle()
+                                            releaseOrRecycleBitmap(bitmap)
                                         } else {
                                             if (playbackStartedAt.get() == 0L) {
                                                 frameBuffer.put(index, bitmap)?.let { old ->
-                                                    if (!old.isRecycled) old.recycle()
+                                                    releaseOrRecycleBitmap(old)
                                                 }
                                             } else {
                                                 nativeAvatarSurface?.showLatestProcessedFrame(
@@ -353,6 +353,15 @@ class MainActivity : FlutterActivity() {
             )
         }
         return models
+    }
+
+    private fun releaseOrRecycleBitmap(bitmap: android.graphics.Bitmap) {
+        val surface = nativeAvatarSurface
+        if (surface != null) {
+            surface.releaseProcessedBitmap(bitmap)
+        } else if (!bitmap.isRecycled) {
+            bitmap.recycle()
+        }
     }
 
     private fun isRunningOnEmulator(): Boolean {

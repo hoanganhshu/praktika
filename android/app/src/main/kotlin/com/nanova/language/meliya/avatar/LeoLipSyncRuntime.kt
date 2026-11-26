@@ -22,12 +22,17 @@ class LeoLipSyncRuntime(
 ) : Closeable {
     enum class Accelerator { CPU_REFERENCE, GPU_STREAMING }
 
+    private val audioLock = Any()
+    private val lipLock = Any()
     private val audioEncoder = Interpreter(
         mapAsset(context, LeoAvatarContract.AUDIO_ENCODER_ASSET),
-        Interpreter.Options().setNumThreads(2)
+        Interpreter.Options().setNumThreads(2).setUseXNNPACK(true)
     )
     private val lipModel: Interpreter
     private val gpuDelegate: GpuDelegate?
+    private val inputIsImage: BooleanArray
+    private val reusableInputs: Array<Any?>
+    private val reusableOutputs: Map<Int, Any>
     private val audioInputBuffer = floatBuffer(LeoAvatarContract.AUDIO_WINDOW_SAMPLES)
     private val audioOutputBuffer = floatBuffer(LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
     private val imageInputBuffer = floatBuffer(
@@ -39,29 +44,36 @@ class LeoLipSyncRuntime(
     )
 
     init {
-        // The exported reference video is produced with the CPU TFLite
-        // interpreter (XNNPACK). OpenCL GPU delegation performs parts of this
-        // decoder at reduced precision on this device and changes the mouth
-        // image, even though the .tflite file is identical. Keep inference on
-        // XNNPACK until a device-validated GPU export exists.
+        val modelBuffer = mapLipModel(context)
+        var createdDelegate: GpuDelegate? = null
+        var createdModel: Interpreter? = null
         if (accelerator == Accelerator.GPU_STREAMING) {
-            val options = GpuDelegate.Options()
-                .setPrecisionLossAllowed(false)
-                .setInferencePreference(
-                    GpuDelegateFactory.Options.INFERENCE_PREFERENCE_SUSTAINED_SPEED
-                )
-            gpuDelegate = GpuDelegate(options)
-            lipModel = Interpreter(
-                mapLipModel(context),
-                Interpreter.Options().addDelegate(gpuDelegate),
-            ).also { Log.i(TAG, "Lip model is using GPU streaming path (FP32 precision)") }
-        } else {
-            gpuDelegate = null
-            lipModel = Interpreter(
-                mapLipModel(context),
+            try {
+                val options = GpuDelegate.Options()
+                    .setPrecisionLossAllowed(true)
+                    .setInferencePreference(
+                        GpuDelegateFactory.Options.INFERENCE_PREFERENCE_SUSTAINED_SPEED
+                    )
+                createdDelegate = GpuDelegate(options)
+                createdModel = Interpreter(
+                    modelBuffer,
+                    Interpreter.Options().addDelegate(createdDelegate),
+                ).also { Log.i(TAG, "Lip model is using GPU streaming path (FP16 enabled)") }
+            } catch (error: Throwable) {
+                Log.w(TAG, "GPU delegate failed; falling back to CPU XNNPACK", error)
+                runCatching { createdDelegate?.close() }
+                createdDelegate = null
+                createdModel = null
+            }
+        }
+        if (createdModel == null) {
+            createdModel = Interpreter(
+                modelBuffer,
                 Interpreter.Options().setNumThreads(4).setUseXNNPACK(true),
             ).also { Log.i(TAG, "Lip model is using CPU XNNPACK reference path") }
         }
+        gpuDelegate = createdDelegate
+        lipModel = createdModel
     }
 
     init {
@@ -75,17 +87,24 @@ class LeoLipSyncRuntime(
         require(
             lipModel.getOutputTensor(0).shape().contentEquals(imageShape.toIntArray())
         )
+        inputIsImage = BooleanArray(lipModel.inputTensorCount) { index ->
+            lipModel.getInputTensor(index).shape().contentEquals(
+                intArrayOf(1, 3, profile.imageSize, profile.imageSize)
+            )
+        }
+        reusableInputs = Array(lipModel.inputTensorCount) { index ->
+            if (inputIsImage[index]) imageInputBuffer else contextInputBuffer
+        }
+        reusableOutputs = mapOf(0 to cropOutputBuffer)
     }
 
-    @Synchronized
     fun encodeAudioWindow(pcm24kMono: FloatArray): FloatArray {
         require(pcm24kMono.size == LeoAvatarContract.AUDIO_WINDOW_SAMPLES)
         return encodeAudioWindow(pcm24kMono, 0)
     }
 
     /** Encode one window without allocating/copying a temporary slice. */
-    @Synchronized
-    fun encodeAudioWindow(pcm24kMono: FloatArray, offset: Int): FloatArray {
+    fun encodeAudioWindow(pcm24kMono: FloatArray, offset: Int): FloatArray = synchronized(audioLock) {
         require(offset >= 0)
         require(offset + LeoAvatarContract.AUDIO_WINDOW_SAMPLES <= pcm24kMono.size)
         audioInputBuffer.clear()
@@ -96,7 +115,7 @@ class LeoLipSyncRuntime(
         )
         audioOutputBuffer.clear()
         audioEncoder.run(audioInputBuffer, audioOutputBuffer)
-        return FloatArray(LeoAvatarContract.AUDIO_EMBEDDING_SIZE).also {
+        FloatArray(LeoAvatarContract.AUDIO_EMBEDDING_SIZE).also {
             audioOutputBuffer.rewind()
             audioOutputBuffer.asFloatBuffer().get(it)
         }
@@ -156,8 +175,7 @@ class LeoLipSyncRuntime(
     }
 
     /** Runs inference into a caller-owned output buffer for the live engine. */
-    @Synchronized
-    fun renderCropInto(imageNchw: FloatArray, audioContext: FloatArray, output: FloatArray) {
+    fun renderCropInto(imageNchw: FloatArray, audioContext: FloatArray, output: FloatArray) = synchronized(lipLock) {
         val imageElements = 3 * profile.imageSize * profile.imageSize
         require(imageNchw.size == imageElements)
         require(audioContext.size == 16 * 512)
@@ -167,31 +185,22 @@ class LeoLipSyncRuntime(
         contextInputBuffer.clear()
         contextInputBuffer.asFloatBuffer().put(audioContext)
         cropOutputBuffer.clear()
-        val inputs = arrayOfNulls<Any>(lipModel.inputTensorCount)
-        for (index in 0 until lipModel.inputTensorCount) {
-            val shape = lipModel.getInputTensor(index).shape()
-            inputs[index] = if (shape.contentEquals(
-                    intArrayOf(
-                        1, 3, profile.imageSize, profile.imageSize
-                    )
-                )) {
-                imageInputBuffer
-            } else {
-                contextInputBuffer
-            }
-        }
         lipModel.runForMultipleInputsOutputs(
-            inputs,
-            mutableMapOf<Int, Any>(0 to cropOutputBuffer),
+            reusableInputs,
+            reusableOutputs,
         )
         cropOutputBuffer.rewind()
         cropOutputBuffer.asFloatBuffer().get(output)
     }
 
     override fun close() {
-        lipModel.close()
-        gpuDelegate?.close()
-        audioEncoder.close()
+        synchronized(lipLock) {
+            lipModel.close()
+            gpuDelegate?.close()
+        }
+        synchronized(audioLock) {
+            audioEncoder.close()
+        }
     }
 
     private fun floatBuffer(size: Int): ByteBuffer =

@@ -199,17 +199,21 @@ class NativeAvatarSurface(context: Context) : PlatformView {
             root.postDelayed({
                 if (generation == presentationGeneration) {
                     processedFrames.submit(bitmap)
-                } else if (!bitmap.isRecycled) {
-                    bitmap.recycle()
+                } else {
+                    fullFramePool.release(bitmap)
                 }
             }, delayMs)
         }
     }
 
+    fun releaseProcessedBitmap(bitmap: Bitmap) {
+        fullFramePool.release(bitmap)
+    }
+
     /**
      * Live counterpart of the reference player's `onFrameProcessed`: outputs
-     * that finished after a newer source/audio index are dropped instead of
-     * being queued on the UI Handler.
+     * that finished after a newer source/audio index or fell behind speech
+     * clock are dropped instead of being queued on the UI Handler.
      */
     fun showLatestProcessedFrame(frameIndex: Int, bitmap: Bitmap) {
         root.post {
@@ -388,7 +392,7 @@ class NativeAvatarSurface(context: Context) : PlatformView {
                 }
                 // PCM drain already updates this exact AudioTrack clock at
                 // 60 Hz; avoid two UI-thread polling loops during speech.
-                root.postDelayed(this, if (speechTrack != null) 48L else 16L)
+                root.postDelayed(this, PCM_CLOCK_INTERVAL_MS)
             }
         })
     }
@@ -522,9 +526,9 @@ private class FullFrameGlRenderer(
             .apply { put(values); position(0) }
 }
 
-/** Three full-frame buffers are enough for capture, render and presentation. */
+/** Six full-frame buffers cover priming, capture, inference and presentation without GC churn. */
 private class FullFrameBitmapPool(private val width: Int, private val height: Int) {
-    private val free = java.util.ArrayDeque<Bitmap>(3)
+    private val free = java.util.ArrayDeque<Bitmap>(6)
 
     @Synchronized fun acquire(): Bitmap {
         while (free.isNotEmpty()) {
@@ -536,6 +540,6 @@ private class FullFrameBitmapPool(private val width: Int, private val height: In
 
     @Synchronized fun release(bitmap: Bitmap) {
         if (bitmap.isRecycled) return
-        if (free.size < 3) free.addLast(bitmap) else bitmap.recycle()
+        if (free.size < 6) free.addLast(bitmap) else bitmap.recycle()
     }
 }

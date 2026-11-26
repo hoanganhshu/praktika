@@ -78,10 +78,19 @@ class LeoLipSyncClipRenderer(
         fun recordInference(nanos: Long) {
             samplesMs.addLast((nanos / 1_000_000L).coerceAtLeast(1L))
             while (samplesMs.size > SAMPLE_WINDOW) samplesMs.removeFirst()
-            // Do not change cadence mid-session.  Inference overruns are
-            // absorbed by the bounded preroll / live queue instead of turning
-            // a 24-fps mouth sequence into 12 fps on later replies.
-            frameSkip = minimumSkip
+            if (minimumSkip > 1) {
+                frameSkip = minimumSkip
+                return
+            }
+            if (samplesMs.size >= 6) {
+                val sorted = samplesMs.sorted()
+                val p80 = sorted[((sorted.size - 1) * 4) / 5]
+                if (frameSkip == 1 && p80 > 42L) {
+                    frameSkip = 2
+                } else if (frameSkip == 2 && samplesMs.size >= 12 && p80 < 30L) {
+                    frameSkip = 1
+                }
+            }
         }
 
         companion object {
@@ -256,6 +265,7 @@ class LeoLipSyncClipRenderer(
                             it,
                         )
                     } ?: LeoGpuRuntimePool.runtimeOnSelectedThread(context, accelerator, avatar.key)
+                    var audioPreEncodeJob: kotlinx.coroutines.Job? = null
                     try {
                         // Praktika does not encode the complete utterance before
                         // showing frame zero. Grow the embedding ring on demand:
@@ -273,6 +283,27 @@ class LeoLipSyncClipRenderer(
                                 LeoAvatarContract.AUDIO_HOP_SAMPLES + 1).coerceAtLeast(0)
                         require(embeddingCount > 0) { "Audio is too short for lip-sync" }
                         val embeddings = ArrayList<FloatArray>(embeddingCount)
+                        val audioListLock = Any()
+                        audioPreEncodeJob = if (!persistFrames) {
+                            kotlinx.coroutines.CoroutineScope(
+                                Dispatchers.Default + kotlinx.coroutines.Job()
+                            ).launch {
+                                for (i in 0 until embeddingCount) {
+                                    if (stopRequested()) break
+                                    val already = synchronized(audioListLock) { i < embeddings.size }
+                                    if (already) continue
+                                    val encoded = runtime.encodeAudioWindow(
+                                        paddedPcm,
+                                        i * LeoAvatarContract.AUDIO_HOP_SAMPLES,
+                                    )
+                                    synchronized(audioListLock) {
+                                        if (i == embeddings.size) {
+                                            embeddings += encoded
+                                        }
+                                    }
+                                }
+                            }
+                        } else null
                         fun ensureAudioContext(frameIndex: Int) {
                             val embeddingRate = LeoAvatarContract.SAMPLE_RATE.toDouble() /
                                 LeoAvatarContract.AUDIO_HOP_SAMPLES
@@ -281,12 +312,20 @@ class LeoLipSyncClipRenderer(
                             ).toInt()
                             val requiredLast = (first + LeoAvatarContract.AUDIO_CONTEXT_FRAMES - 1)
                                 .coerceAtMost(embeddingCount - 1)
-                            while (embeddings.lastIndex < requiredLast) {
-                                val embeddingIndex = embeddings.size
-                                embeddings += runtime.encodeAudioWindow(
+                            while (true) {
+                                val nextIndex = synchronized(audioListLock) {
+                                    if (embeddings.lastIndex >= requiredLast) -1 else embeddings.size
+                                }
+                                if (nextIndex < 0) break
+                                val encoded = runtime.encodeAudioWindow(
                                     paddedPcm,
-                                    embeddingIndex * LeoAvatarContract.AUDIO_HOP_SAMPLES,
+                                    nextIndex * LeoAvatarContract.AUDIO_HOP_SAMPLES,
                                 )
+                                synchronized(audioListLock) {
+                                    if (nextIndex == embeddings.size) {
+                                        embeddings += encoded
+                                    }
+                                }
                             }
                         }
                         val modelSide = runtime.profile.imageSize
@@ -309,6 +348,7 @@ class LeoLipSyncClipRenderer(
                         var skippedFrameCount = 0
                         var renderedFrameCount = 0
                         var hasGeneratedFrame = false
+                        var lastGeneratedFrameIndex = -1
                         val liveTiming = LiveTiming()
                         val governorKey = "${avatar.key}:${modelSide}:${accelerator.name}"
                         val frameGovernor = liveFrameGovernors.getOrPut(governorKey) {
@@ -356,16 +396,21 @@ class LeoLipSyncClipRenderer(
                             }
                             val cropNs = SystemClock.elapsedRealtimeNanos() - cropStartedNs
                             val inferenceStartedNs = SystemClock.elapsedRealtimeNanos()
-                            if (!hasGeneratedFrame || frameIndex % frameGovernor.frameSkip == 0) {
-                                runtime.fillAudioContextForVideoFrame(
-                                    embeddings, frameIndex, audioContext,
-                                )
+                            val cropStale = lastGeneratedFrameIndex < 0 ||
+                                (frameIndex - lastGeneratedFrameIndex) > 5
+                            if (!hasGeneratedFrame || cropStale || frameIndex % frameGovernor.frameSkip == 0) {
+                                synchronized(audioListLock) {
+                                    runtime.fillAudioContextForVideoFrame(
+                                        embeddings, frameIndex, audioContext,
+                                    )
+                                }
                                 runtime.renderCropInto(
                                     sourceNchw,
                                     audioContext,
                                     generatedNchw,
                                 )
                                 hasGeneratedFrame = true
+                                lastGeneratedFrameIndex = frameIndex
                             }
                             val inferenceNs = SystemClock.elapsedRealtimeNanos() - inferenceStartedNs
                             frameGovernor.recordInference(inferenceNs)
@@ -469,10 +514,10 @@ class LeoLipSyncClipRenderer(
                                         delay(2)
                                         continue
                                     }
-                                    // When an inference stall puts us behind,
-                                    // skip source/audio indexes rather than
-                                    // replaying frames after the sound.
-                                    if (target > index + 1) {
+                                    // Only skip forward after initial priming frames have been
+                                    // rendered so priming never jumps past frame 0..1 and deadlocks
+                                    // waiting for bufferReady.
+                                    if (renderedFrameCount >= 2 && target > index + 1) {
                                         index = target.coerceAtMost(frameCount - 1)
                                     }
                                 }
@@ -557,6 +602,7 @@ class LeoLipSyncClipRenderer(
                             frameCount = frameCount,
                         )
                     } finally {
+                        audioPreEncodeJob?.cancel()
                         // The runtime is pooled and thread-confined. Keeping it alive is
                         // deliberate: the next reply must not recompile the GPU delegate.
                     }

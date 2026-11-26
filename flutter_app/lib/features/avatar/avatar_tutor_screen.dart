@@ -571,35 +571,48 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
     // opening turn. The backend can later replace this asset with streamed
     // 24 kHz PCM without changing the player or render clock.
     final matchedOffline = _offlineTtsAssetFor(text.trim());
-    final audioFile = File(
+    final pcmFile = File(
       '${dir.path}/avatar_audio_$audioKey.pcm',
     );
-    if (!audioFile.existsSync() && matchedOffline != null) {
-      await _copyBundledAudio(matchedOffline, audioFile);
+    final wavFile = File(
+      '${dir.path}/avatar_audio_$audioKey.wav',
+    );
+    if (!pcmFile.existsSync() && matchedOffline != null) {
+      await _copyBundledAudio(matchedOffline, pcmFile);
     }
     if (_serverOpeningAudioPending) {
       _serverOpeningAudioPending = false;
       // Prefer the authored server audio, but synthesize locally when the
       // backend/DNS is unavailable so the fixed greeting is never silent.
       try {
-        if (!audioFile.existsSync()) {
-          await _downloadFixedOpeningAudio(text.trim(), audioFile);
+        if (!pcmFile.existsSync()) {
+          await _downloadFixedOpeningAudio(text.trim(), pcmFile);
         }
       } catch (_) {
         // The local TTS branch below creates the same utterance.
       }
     }
-    if (!audioFile.existsSync()) {
+    if (!pcmFile.existsSync() &&
+        (!wavFile.existsSync() || wavFile.lengthSync() <= 44)) {
+      await _tts.setLanguage('zh-CN');
+      await _tts.awaitSynthCompletion(true);
       final synthesis = await _tts.synthesizeToFile(
         text.trim(),
-        audioFile.path,
+        wavFile.path,
         true,
       );
-      if (synthesis != 1 || !audioFile.existsSync()) {
+      if (serial != _speechSerial) return;
+      if (synthesis != 1 ||
+          !wavFile.existsSync() ||
+          wavFile.lengthSync() <= 44) {
+        debugPrint(
+          'Sumi TTS synthesizeToFile failed (result=$synthesis, exists=${wavFile.existsSync()}, len=${wavFile.existsSync() ? wavFile.lengthSync() : 0}); falling back to speak()',
+        );
         await _tts.speak(text.trim());
         return;
       }
     }
+    final audioFile = pcmFile.existsSync() ? pcmFile : wavFile;
     try {
       final runtime = _selectedRuntime;
       if (runtime == null) throw StateError('Model nhân vật chưa sẵn sàng.');

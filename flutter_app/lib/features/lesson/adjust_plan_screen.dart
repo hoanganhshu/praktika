@@ -69,6 +69,32 @@ class _AdjustPlanScreenState extends State<AdjustPlanScreen> {
                 );
               }).toList(),
             ),
+            const SizedBox(height: 16),
+            const Text(
+              'Thời lượng mỗi ngày',
+              style: TextStyle(color: MeliyaColors.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              children: [5, 10, 15, 20].map((mins) {
+                final selected = state.dailyMinutes == mins;
+                return ChoiceChip(
+                  label: Text('$mins phút'),
+                  selected: selected,
+                  selectedColor: MeliyaColors.purple,
+                  backgroundColor: MeliyaColors.cardElevated,
+                  labelStyle: TextStyle(
+                    color: selected ? Colors.white : MeliyaColors.textLight,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  onSelected: (_) {
+                    _viewModel.updatePlan(dailyMinutes: mins);
+                    Navigator.of(ctx).pop();
+                  },
+                );
+              }).toList(),
+            ),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
@@ -131,11 +157,25 @@ class _AdjustPlanScreenState extends State<AdjustPlanScreen> {
                         ),
                         const SizedBox(height: 14),
                         GestureDetector(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const LanguageSelectionScreen(),
-                            ),
-                          ),
+                          onTap: () async {
+                            final selected = await Navigator.of(context)
+                                .push<String>(
+                                  MaterialPageRoute<String>(
+                                    builder: (_) =>
+                                        const LanguageSelectionScreen(),
+                                  ),
+                                );
+                            if (!mounted || selected == null) return;
+                            if (selected != 'zh') {
+                              ScaffoldMessenger.of(this.context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Hiện tại lộ trình chi tiết đang hỗ trợ Tiếng Trung HSK 1.',
+                                  ),
+                                ),
+                              );
+                            }
+                          },
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -159,7 +199,7 @@ class _AdjustPlanScreenState extends State<AdjustPlanScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${state.level} · ${state.focusTrack}',
+                          '${state.level} · ${state.focusTrack} · ${state.dailyMinutes} phút/ngày',
                           style: const TextStyle(
                             fontSize: 14.5,
                             color: MeliyaColors.textSecondary,
@@ -307,9 +347,7 @@ class _AdjustPlanScreenState extends State<AdjustPlanScreen> {
                                                     lesson.isActive ||
                                                     isSelected,
                                                 size: 22,
-                                                progress: lesson.isActive
-                                                    ? 0.25
-                                                    : 0.25,
+                                                progress: lesson.progress,
                                               ),
                                               const SizedBox(width: 14),
                                               Expanded(

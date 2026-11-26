@@ -71,6 +71,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _showEditFieldDialog({
+    required String title,
+    required String initialValue,
+    required ValueChanged<String> onSave,
+  }) async {
+    final controller = TextEditingController(text: initialValue);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF18181D),
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Hủy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result != null && result.trim().isNotEmpty) {
+      onSave(result);
+    }
+  }
+
+  void _showInfoDialog(String title, String message) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF18181D),
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Đóng'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -119,67 +173,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Discord Community Banner
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 16,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF5865F2), Color(0xFF7289DA)],
+                        GestureDetector(
+                          onTap: () {
+                            Clipboard.setData(
+                              const ClipboardData(
+                                text: 'https://discord.gg/sumi',
+                              ),
+                            );
+                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Đã sao chép lời mời Discord: discord.gg/sumi',
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 16,
                             ),
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.discord_rounded,
-                                color: Colors.white,
-                                size: 36,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF5865F2), Color(0xFF7289DA)],
                               ),
-                              const SizedBox(width: 14),
-                              const Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Discord community',
-                                      style: TextStyle(
-                                        fontSize: 16.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.discord_rounded,
+                                  color: Colors.white,
+                                  size: 36,
+                                ),
+                                const SizedBox(width: 14),
+                                const Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Discord community',
+                                        style: TextStyle(
+                                          fontSize: 16.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
                                       ),
-                                    ),
-                                    SizedBox(height: 3),
-                                    Text(
-                                      'Meet, learn and join events',
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        color: Color(0xFFE0E7FF),
+                                      SizedBox(height: 3),
+                                      Text(
+                                        'Meet, learn and join events',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: Color(0xFFE0E7FF),
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                  vertical: 9,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.24),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Text(
-                                  'Join',
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
+                                    ],
                                   ),
                                 ),
-                              ),
-                            ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 9,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.24),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Text(
+                                    'Join',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 22),
@@ -190,13 +262,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: Icons.person_outline_rounded,
                               title: 'Name',
                               trailingText: state.name,
-                              onTap: () {},
+                              onTap: () => _showEditFieldDialog(
+                                title: 'Đổi tên hiển thị',
+                                initialValue: state.name,
+                                onSave: _viewModel.setName,
+                              ),
                             ),
                             _SettingsRow(
                               icon: Icons.alternate_email_rounded,
                               title: 'Email',
-                              trailingText: 'hoanganh4709@gmail....',
-                              onTap: () {},
+                              trailingWidget: SizedBox(
+                                width: 150,
+                                child: Text(
+                                  state.email,
+                                  textAlign: TextAlign.right,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: MeliyaColors.textSecondary,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                              ),
+                              onTap: () => _showEditFieldDialog(
+                                title: 'Cập nhật Email',
+                                initialValue: state.email,
+                                onSave: _viewModel.setEmail,
+                              ),
                             ),
                             _SettingsRow(
                               icon: Icons.language_rounded,
@@ -206,11 +298,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 children: [
                                   const VietnamFlagWidget(size: 18),
                                   const SizedBox(width: 6),
-                                  Flexible(
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 110,
+                                    ),
                                     child: Text(
-                                      state.nativeLanguage.length > 8
-                                          ? '${state.nativeLanguage.substring(0, 7)}...'
-                                          : state.nativeLanguage,
+                                      state.nativeLanguage,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -270,7 +363,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               title: 'Streak widget',
                               showChevron: false,
                               trailingWidget: _PurpleChip('Add'),
-                              onTap: () {},
+                              onTap: () => _showInfoDialog(
+                                'Thêm Widget Chuỗi ngày',
+                                'Nhấn giữ màn hình chính -> chọn Widget -> chọn Sumi để theo dõi chuỗi ngày học.',
+                              ),
                             ),
                           ],
                         ),
@@ -279,7 +375,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _SettingsCard(
                           children: [
                             _SettingsRow(
-                              leadingWidget: const UkFlagWidget(
+                              leadingWidget: const CountryFlagWidget(
+                                code: 'zh',
                                 width: 22,
                                 height: 22,
                               ),
@@ -301,7 +398,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             _SettingsRow(
                               icon: Icons.mail_outline_rounded,
                               title: 'Contact via Email',
-                              onTap: () {},
+                              onTap: () {
+                                Clipboard.setData(
+                                  const ClipboardData(
+                                    text: 'support@sumi.app',
+                                  ),
+                                );
+                                ScaffoldMessenger.of(context)
+                                    .hideCurrentSnackBar();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Đã sao chép email hỗ trợ: support@sumi.app',
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                             _SettingsRow(
                               icon: Icons.tune_rounded,
@@ -316,13 +428,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: Icons.description_outlined,
                               title: 'Terms & Conditions',
                               trailingIcon: Icons.north_east_rounded,
-                              onTap: () {},
+                              onTap: () => _showInfoDialog(
+                                'Terms & Conditions',
+                                'Ứng dụng Sumi cung cấp công cụ luyện nói và từ vựng AI phục vụ mục đích học tập.',
+                              ),
                             ),
                             _SettingsRow(
                               icon: Icons.privacy_tip_outlined,
                               title: 'Privacy Policy',
                               trailingIcon: Icons.north_east_rounded,
-                              onTap: () {},
+                              onTap: () => _showInfoDialog(
+                                'Privacy Policy',
+                                'Dữ liệu học tập và giọng nói của bạn được bảo mật và không chia sẻ cho bên thứ ba.',
+                              ),
                             ),
                           ],
                         ),
@@ -333,7 +451,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: Icons.logout_rounded,
                               title: 'Sign Out',
                               showChevron: false,
-                              onTap: widget.onSignOut ?? () {},
+                              onTap: () {
+                                Navigator.of(context)
+                                    .popUntil((route) => route.isFirst);
+                                widget.onSignOut?.call();
+                              },
                             ),
                           ],
                         ),
@@ -351,12 +473,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              const Text(
-                                'tap here',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: MeliyaColors.textLight,
-                                  decoration: TextDecoration.underline,
+                              GestureDetector(
+                                onTap: () => showDialog<void>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    backgroundColor: const Color(0xFF18181D),
+                                    title: const Text('Xóa tài khoản'),
+                                    content: const Text(
+                                      'Bạn có chắc chắn muốn xóa toàn bộ dữ liệu học tập và tài khoản không? Thao tác này không thể hoàn tác.',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.of(ctx).pop(),
+                                        child: const Text('Hủy'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          Navigator.of(ctx).pop();
+                                          Navigator.of(context)
+                                              .popUntil((r) => r.isFirst);
+                                          widget.onSignOut?.call();
+                                        },
+                                        child: const Text(
+                                          'Xóa',
+                                          style: TextStyle(
+                                            color: Colors.redAccent,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                child: const Text(
+                                  'tap here',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: MeliyaColors.textLight,
+                                    decoration: TextDecoration.underline,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 20),

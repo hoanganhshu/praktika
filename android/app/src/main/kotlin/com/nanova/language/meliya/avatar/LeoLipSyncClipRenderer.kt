@@ -26,6 +26,7 @@ import kotlin.math.max
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import java.util.ArrayDeque
 
@@ -63,9 +64,10 @@ class LeoLipSyncClipRenderer(
     }
 
     /**
-     * Reference device tiers are selected from the p80 inference duration,
-     * not from a one-off cold benchmark.  Keep a small rolling sample after
-     * warm-up and only then enable frame skipping on a slow device.
+     * Full-frame compositing is deliberately quality-first.  A prior adaptive
+     * governor carried a slow p80 from one PCM turn into the next and promoted
+     * frameSkip to two; that made an otherwise identical second utterance hold
+     * every other generated mouth frame.  Keep the requested cadence fixed.
      */
     private class LiveFrameGovernor(initialFrameSkip: Int) {
         private val samplesMs = ArrayDeque<Long>()
@@ -76,16 +78,14 @@ class LeoLipSyncClipRenderer(
         fun recordInference(nanos: Long) {
             samplesMs.addLast((nanos / 1_000_000L).coerceAtLeast(1L))
             while (samplesMs.size > SAMPLE_WINDOW) samplesMs.removeFirst()
-            if (samplesMs.size < WARMUP_SAMPLES) return
-            val ordered = samplesMs.sorted()
-            val p80 = ordered[((ordered.size - 1) * 0.8).toInt()]
-            frameSkip = maxOf(minimumSkip, if (p80 > TARGET_FRAME_MS) 2 else 1)
+            // Do not change cadence mid-session.  Inference overruns are
+            // absorbed by the bounded preroll / live queue instead of turning
+            // a 24-fps mouth sequence into 12 fps on later replies.
+            frameSkip = minimumSkip
         }
 
         companion object {
-            private const val WARMUP_SAMPLES = 8
             private const val SAMPLE_WINDOW = 24
-            private const val TARGET_FRAME_MS = 40L
         }
     }
     private val avatar = AvatarCatalog.require(avatarKey)
@@ -296,18 +296,30 @@ class LeoLipSyncClipRenderer(
                         val sourceNchw = FloatArray(
                             3 * modelSide * modelSide
                         )
+                        // These buffers are hot-path state for one persistent
+                        // native turn.  Reusing them removes ~32 KB of audio
+                        // context and up to ~600 KB of generated NCHW output
+                        // allocation on every rendered video frame.
+                        val audioContext = FloatArray(
+                            LeoAvatarContract.AUDIO_CONTEXT_FRAMES *
+                                LeoAvatarContract.AUDIO_EMBEDDING_SIZE,
+                        )
+                        val generatedNchw = FloatArray(3 * modelSide * modelSide)
                         var index = 0
                         var skippedFrameCount = 0
                         var renderedFrameCount = 0
-                        var retainedGenerated: FloatArray? = null
+                        var hasGeneratedFrame = false
                         val liveTiming = LiveTiming()
-                        val frameGovernor = LiveFrameGovernor(modelFrameSkip)
-                        // POCO/MediaTek exposes ImageReader plane pointers that
-                        // can be revoked by the decoder while Java still owns an
-                        // Image. Both the direct native plane path and a Kotlin
-                        // NV21 copy have crashed on this device. Use Android's
-                        // owned Bitmap decoder for the live route until a
-                        // hardware-safe YUV copy is available.
+                        val governorKey = "${avatar.key}:${modelSide}:${accelerator.name}"
+                        val frameGovernor = liveFrameGovernors.getOrPut(governorKey) {
+                            LiveFrameGovernor(modelFrameSkip)
+                        }
+                        // A full 1248x704 ARGB copy for every decoded frame
+                        // pushes this Xiaomi above its memory pressure limit
+                        // (LMK killed the app at ~528 MiB). Keep this disabled
+                        // until the decoder feeds an EGL texture directly;
+                        // copying ImageReader frames into Bitmap is not a
+                        // viable live-engine design.
                         val usePersistentDecoder = false
                         suspend fun renderDecodedFrame(
                             frameIndex: Int,
@@ -344,23 +356,29 @@ class LeoLipSyncClipRenderer(
                             }
                             val cropNs = SystemClock.elapsedRealtimeNanos() - cropStartedNs
                             val inferenceStartedNs = SystemClock.elapsedRealtimeNanos()
-                            if (retainedGenerated == null || frameIndex % frameGovernor.frameSkip == 0) {
-                                retainedGenerated = runtime.renderCrop(
-                                    sourceNchw,
-                                    runtime.audioContextForVideoFrame(embeddings, frameIndex),
+                            if (!hasGeneratedFrame || frameIndex % frameGovernor.frameSkip == 0) {
+                                runtime.fillAudioContextForVideoFrame(
+                                    embeddings, frameIndex, audioContext,
                                 )
+                                runtime.renderCropInto(
+                                    sourceNchw,
+                                    audioContext,
+                                    generatedNchw,
+                                )
+                                hasGeneratedFrame = true
                             }
                             val inferenceNs = SystemClock.elapsedRealtimeNanos() - inferenceStartedNs
                             frameGovernor.recordInference(inferenceNs)
                             val compositeStartedNs = SystemClock.elapsedRealtimeNanos()
                             LeoNativeFrameProcessor.compositeNchw(
                                 full, cropBox.left, cropBox.top, cropBox.size,
-                                modelSide, checkNotNull(retainedGenerated),
+                                modelSide, generatedNchw,
                             )
                             val compositeNs = SystemClock.elapsedRealtimeNanos() - compositeStartedNs
-                            if (usePersistentDecoder) {
-                                liveTiming.add(yuvNs, cropNs, inferenceNs, compositeNs)
-                            }
+                            // Measure the active route as well.  The prior code only
+                            // recorded the experimental ImageReader route, which made
+                            // production logs misleadingly report 0 ms for every stage.
+                            liveTiming.add(yuvNs, cropNs, inferenceNs, compositeNs)
                             if (persistFrames) {
                                 FileOutputStream(cachedFiles[frameIndex]).use { output ->
                                     check(full.compress(Bitmap.CompressFormat.JPEG, 98, output))
@@ -405,6 +423,27 @@ class LeoLipSyncClipRenderer(
                                     ).toInt()
                                     if (stopRequested() || frameIndex !in 0 until frameCount || frameIndex <= lastFrameIndex) {
                                         skippedFrameCount += 1
+                                        frame.bitmap.recycle()
+                                        continue
+                                    }
+                                    // Do not spend crop/inference/composite time
+                                    // on a source frame that has already missed
+                                    // the AudioTrack clock.  Conversely, hold the
+                                    // decoder at one-frame look-ahead; this keeps
+                                    // source PTS and speech PTS together without
+                                    // filling a UI Handler queue.
+                                    val initialTarget = targetFrameIndex()
+                                    if (renderedFrameCount >= 2 && initialTarget != null && frameIndex < initialTarget) {
+                                        skippedFrameCount += 1
+                                        frame.bitmap.recycle()
+                                        continue
+                                    }
+                                    while (renderedFrameCount >= 2 && !stopRequested()) {
+                                        val currentTarget = targetFrameIndex() ?: break
+                                        if (frameIndex <= currentTarget + 1) break
+                                        delay(2)
+                                    }
+                                    if (stopRequested()) {
                                         frame.bitmap.recycle()
                                         continue
                                     }
@@ -733,6 +772,12 @@ class LeoLipSyncClipRenderer(
         // Blend only the crop boundary; the original full-frame video remains
         // visible below the transparent output overlay.
         const val FEATHER_PX = 22
+        /**
+         * The reference engine retains its device profile across messages.
+         * Keep the rolling p80 governor per avatar/model/accelerator as well,
+         * rather than re-learning the device speed during every reply.
+         */
+        private val liveFrameGovernors = ConcurrentHashMap<String, LiveFrameGovernor>()
 
     }
 }

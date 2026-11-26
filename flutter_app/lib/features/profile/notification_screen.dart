@@ -63,6 +63,17 @@ class NotificationScreen extends StatefulWidget {
 
 class _NotificationScreenState extends State<NotificationScreen> {
   final NotificationViewModel _viewModel = NotificationViewModel();
+  TimeOfDay _dailyTime = const TimeOfDay(hour: 20, minute: 0);
+
+  Future<void> _pickDailyTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _dailyTime,
+    );
+    if (picked != null && mounted) {
+      setState(() => _dailyTime = picked);
+    }
+  }
 
   @override
   void dispose() {
@@ -119,29 +130,35 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       children: [
                         _NotificationCardRow(
                           icon: Icons.local_fire_department_outlined,
-                          title: 'Streak reminder',
-                          caption: 'When your streak is at risk',
+                          title: 'Nhắc nhở giữ chuỗi',
+                          caption: 'Khi chuỗi ngày học của bạn sắp bị ngắt',
                           enabled: s.streakReminder,
                           onTap: _viewModel.toggleStreak,
                         ),
                         _NotificationCardRow(
                           icon: Icons.calendar_today_outlined,
-                          title: 'Daily Reminder',
-                          caption: 'At the time you choose',
+                          title: 'Nhắc nhở hàng ngày',
+                          caption:
+                              'Lúc ${_dailyTime.hour.toString().padLeft(2, '0')}:${_dailyTime.minute.toString().padLeft(2, '0')} (chạm để đổi giờ)',
                           enabled: s.dailyReminder,
-                          onTap: _viewModel.toggleDaily,
+                          onTap: () {
+                            _viewModel.toggleDaily();
+                            if (_viewModel.state.dailyReminder) {
+                              _pickDailyTime();
+                            }
+                          },
                         ),
                         _NotificationCardRow(
                           icon: Icons.access_time_rounded,
-                          title: 'Smart reminder',
-                          caption: 'Same time as your last lesson',
+                          title: 'Nhắc nhở thông minh',
+                          caption: 'Vào cùng khung giờ buổi học gần nhất',
                           enabled: s.smartReminder,
                           onTap: _viewModel.toggleSmart,
                         ),
                         _NotificationCardRow(
                           icon: Icons.translate_rounded,
-                          title: 'Word of the day reminder',
-                          caption: 'When the Word of the day updates',
+                          title: 'Nhắc nhở Từ mới mỗi ngày',
+                          caption: 'Khi có từ mới được cập nhật hôm nay',
                           enabled: s.wordOfDayReminder,
                           onTap: _viewModel.toggleWordOfDay,
                         ),

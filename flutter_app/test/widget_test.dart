@@ -42,13 +42,12 @@ void main() {
 
     expect(find.text('Pick your AI tutor'), findsOneWidget);
     expect(find.text('Leo'), findsOneWidget);
-    expect(find.text('Stella'), findsOneWidget);
 
-    await tester.tap(find.text('Stella'));
+    await tester.tap(find.text('Leo'));
     await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pump();
-    expect(chosen, 'stella');
+    expect(chosen, 'leo');
   });
 
   testWidgets('HomeShell switches across all 4 Stitch tabs cleanly', (

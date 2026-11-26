@@ -3,6 +3,7 @@ package com.nanova.language.meliya_flutter
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -14,7 +15,9 @@ import android.view.TextureView
 import android.view.View
 import android.view.Gravity
 import android.widget.FrameLayout
-import android.widget.ImageView
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.GLUtils
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -31,10 +34,13 @@ import java.io.FileInputStream
 class NativeAvatarSurface(context: Context) : PlatformView {
     private val root = FrameLayout(context).apply { setBackgroundColor(Color.BLACK) }
     private val video = TextureView(context)
+    // Keep full-frame compositing (crop-only output shows a mouth rectangle),
+    // but reuse its 1248x704 ARGB buffers instead of allocating one per frame.
+    private val fullFramePool = FullFrameBitmapPool(SOURCE_WIDTH, SOURCE_HEIGHT)
     // LiteAvatar uses ImageView.setImageBitmap for the finished full frame.
     // Using a custom Canvas View here caused an extra software draw and the
     // repeated FrameEvents/QueueBuffer stalls visible on MIUI.
-    private val processedFrames = FullFrameImageOverlay(context)
+    private val processedFrames = GlFullFrameOverlay(context, fullFramePool::release)
     private var player: ExoPlayer? = null
     private var speechPlayer: ExoPlayer? = null
     private var speechTrack: AudioTrack? = null
@@ -157,8 +163,17 @@ class NativeAvatarSurface(context: Context) : PlatformView {
      */
     fun captureDisplayedFrame(): Bitmap? {
         if (!video.isAvailable || video.width <= 0 || video.height <= 0) return null
-        return runCatching { video.getBitmap(SOURCE_WIDTH, SOURCE_HEIGHT) }.getOrNull()
+        val reusable = fullFramePool.acquire()
+        return runCatching {
+            // Writes into a reusable bitmap; avoids a ~3.35 MiB allocation
+            // and subsequent GC for every live frame.
+            video.getBitmap(reusable)
+        }.getOrElse {
+            fullFramePool.release(reusable)
+            null
+        }
     }
+
 
     /** Ownership of a complete composited source frame moves to this view. */
     fun showProcessedFrame(bitmap: Bitmap) {
@@ -199,7 +214,7 @@ class NativeAvatarSurface(context: Context) : PlatformView {
     fun showLatestProcessedFrame(frameIndex: Int, bitmap: Bitmap) {
         root.post {
             if (frameIndex <= latestPresentedFrame) {
-                if (!bitmap.isRecycled) bitmap.recycle()
+                fullFramePool.release(bitmap)
                 return@post
             }
             latestPresentedFrame = frameIndex
@@ -214,6 +229,23 @@ class NativeAvatarSurface(context: Context) : PlatformView {
             latestPresentedFrame = -1
             releaseSpeech()
             processedFrames.clear()
+        }
+    }
+
+    /**
+     * Ends the current speech epoch without blanking the last composited
+     * frame.  A replacement reply can therefore prime in the background while
+     * the surface remains stable, instead of clearing the GL texture and
+     * visibly flashing back to the idle video.  Delayed work from the old
+     * epoch is invalidated by [presentationGeneration] and releases its pool
+     * bitmap when it eventually reaches the main thread.
+     */
+    fun stopSpeechKeepingPresentedFrame() {
+        root.post {
+            presentationGeneration += 1L
+            presentationEpochNs = 0L
+            latestPresentedFrame = -1
+            releaseSpeech()
         }
     }
 
@@ -354,7 +386,9 @@ class NativeAvatarSurface(context: Context) : PlatformView {
                     if (speechPlayer == null) return
                     speechPositionMs = speechPlayer?.currentPosition ?: 0L
                 }
-                root.postDelayed(this, 16L)
+                // PCM drain already updates this exact AudioTrack clock at
+                // 60 Hz; avoid two UI-thread polling loops during speech.
+                root.postDelayed(this, if (speechTrack != null) 48L else 16L)
             }
         })
     }
@@ -372,29 +406,136 @@ private const val PCM_CLOCK_INTERVAL_MS = 16L
  * Matches LiteAvatar's ImageView overlay: it receives a full source bitmap
  * with the generated crop already composited, so no crop boundary can show.
  */
-private class FullFrameImageOverlay(context: Context) : ImageView(context) {
-    private var current: Bitmap? = null
+/**
+ * Full-frame GPU presenter. Bitmap data is uploaded once on the GL thread then
+ * immediately returned to the pool; it is never held by an ImageView or drawn
+ * by Android's software/UI renderer. The transparent surface reveals the idle
+ * TextureView until the first composited full frame arrives.
+ */
+private class GlFullFrameOverlay(
+    context: Context,
+    private val releaseFrame: (Bitmap) -> Unit,
+) : GLSurfaceView(context) {
+    private val pending = java.util.concurrent.atomic.AtomicReference<Bitmap?>(null)
+    private val renderer = FullFrameGlRenderer(pending, releaseFrame)
 
     init {
-        scaleType = ScaleType.FIT_CENTER
-        adjustViewBounds = false
+        setEGLContextClientVersion(2)
+        setEGLConfigChooser(8, 8, 8, 8, 0, 0)
+        holder.setFormat(PixelFormat.TRANSLUCENT)
+        setZOrderOnTop(true)
+        setRenderer(renderer)
+        renderMode = RENDERMODE_WHEN_DIRTY
     }
 
     fun submit(bitmap: Bitmap) {
-        val previous = current
-        current = bitmap
-        setImageBitmap(bitmap)
-        // ImageView has already detached the old drawable at this point. Delay
-        // recycling one VSync so a GPU compose operation that sampled it on
-        // this UI turn can finish; this keeps memory bounded without Canvas.
-        previous?.takeUnless { it.isRecycled }?.let { old ->
-            postDelayed({ if (!old.isRecycled) old.recycle() }, 20L)
-        }
+        pending.getAndSet(bitmap)?.let(releaseFrame)
+        requestRender()
     }
 
     fun clear() {
-        setImageDrawable(null)
-        current?.takeUnless { it.isRecycled }?.recycle()
-        current = null
+        pending.getAndSet(null)?.let(releaseFrame)
+        queueEvent { renderer.clearTexture() }
+        requestRender()
+    }
+}
+
+private class FullFrameGlRenderer(
+    private val pending: java.util.concurrent.atomic.AtomicReference<Bitmap?>,
+    private val releaseFrame: (Bitmap) -> Unit,
+) : GLSurfaceView.Renderer {
+    private var texture = 0
+    private var program = 0
+    private var position = 0
+    private var texCoord = 0
+    private var sampler = 0
+    private var hasFrame = false
+    // Four vertices × two Float components × four bytes.  These are immutable
+    // and deliberately allocated once: allocating them per frame both caused
+    // a fatal undersized buffer bug and put avoidable pressure on the GL thread.
+    private val vertices = directFloatBuffer(floatArrayOf(
+        -1f, -1f, 1f, -1f,
+        -1f,  1f, 1f,  1f,
+    ))
+    private val uvs = directFloatBuffer(floatArrayOf(
+        0f, 1f, 1f, 1f,
+        0f, 0f, 1f, 0f,
+    ))
+
+    override fun onSurfaceCreated(
+        gl: javax.microedition.khronos.opengles.GL10?,
+        config: javax.microedition.khronos.egl.EGLConfig?,
+    ) {
+        GLES20.glClearColor(0f, 0f, 0f, 0f)
+        val vertex = "attribute vec2 a; attribute vec2 t; varying vec2 v; void main(){gl_Position=vec4(a,0.,1.);v=t;}"
+        val fragment = "precision mediump float; varying vec2 v; uniform sampler2D s; void main(){gl_FragColor=texture2D(s,v);}"
+        program = GLES20.glCreateProgram().also { program ->
+            fun shader(type: Int, source: String) = GLES20.glCreateShader(type).also { shader ->
+                GLES20.glShaderSource(shader, source); GLES20.glCompileShader(shader)
+            }
+            GLES20.glAttachShader(program, shader(GLES20.GL_VERTEX_SHADER, vertex))
+            GLES20.glAttachShader(program, shader(GLES20.GL_FRAGMENT_SHADER, fragment))
+            GLES20.glLinkProgram(program)
+        }
+        position = GLES20.glGetAttribLocation(program, "a")
+        texCoord = GLES20.glGetAttribLocation(program, "t")
+        sampler = GLES20.glGetUniformLocation(program, "s")
+        val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); texture = ids[0]
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+    }
+
+    override fun onSurfaceChanged(gl: javax.microedition.khronos.opengles.GL10?, width: Int, height: Int) = Unit
+
+    override fun onDrawFrame(gl: javax.microedition.khronos.opengles.GL10?) {
+        pending.getAndSet(null)?.let { bitmap ->
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            hasFrame = true
+            releaseFrame(bitmap)
+        }
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        if (!hasFrame) return
+        GLES20.glUseProgram(program)
+        // `compositeNchwFeathered` writes premultiplied-alpha pixels into a
+        // transparent source-sized texture. Blend it over the continuously
+        // decoded TextureView instead of replacing the video with a CPU-made
+        // frame; transparent pixels leave the original video untouched.
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glEnableVertexAttribArray(position); GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, vertices)
+        GLES20.glEnableVertexAttribArray(texCoord); GLES20.glVertexAttribPointer(texCoord, 2, GLES20.GL_FLOAT, false, 0, uvs)
+        GLES20.glUniform1i(sampler, 0)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        GLES20.glDisable(GLES20.GL_BLEND)
+    }
+
+    fun clearTexture() { hasFrame = false }
+
+    private fun directFloatBuffer(values: FloatArray): java.nio.FloatBuffer =
+        java.nio.ByteBuffer.allocateDirect(values.size * Float.SIZE_BYTES)
+            .order(java.nio.ByteOrder.nativeOrder())
+            .asFloatBuffer()
+            .apply { put(values); position(0) }
+}
+
+/** Three full-frame buffers are enough for capture, render and presentation. */
+private class FullFrameBitmapPool(private val width: Int, private val height: Int) {
+    private val free = java.util.ArrayDeque<Bitmap>(3)
+
+    @Synchronized fun acquire(): Bitmap {
+        while (free.isNotEmpty()) {
+            val bitmap = free.removeFirst()
+            if (!bitmap.isRecycled) return bitmap
+        }
+        return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    @Synchronized fun release(bitmap: Bitmap) {
+        if (bitmap.isRecycled) return
+        if (free.size < 3) free.addLast(bitmap) else bitmap.recycle()
     }
 }

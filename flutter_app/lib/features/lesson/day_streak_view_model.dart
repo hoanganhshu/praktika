@@ -1,41 +1,42 @@
 import 'package:flutter/foundation.dart';
 
 class DayStreakUiState {
-  const DayStreakUiState({
+  DayStreakUiState({
     this.streakDays = 0,
     this.freezesAvailable = 1,
-    this.year = 2026,
-    this.month = 11,
-    this.todayDay = 2,
-    this.completedDays = const {},
+    int? year,
+    int? month,
+    int? todayYear,
+    int? todayMonth,
+    int? todayDay,
+    this.completedDateKeys = const {},
     this.showWidgetBanner = true,
-  });
+  }) : year = year ?? DateTime.now().year,
+       month = month ?? DateTime.now().month,
+       todayYear = todayYear ?? DateTime.now().year,
+       todayMonth = todayMonth ?? DateTime.now().month,
+       todayDay = todayDay ?? DateTime.now().day;
 
   final int streakDays;
   final int freezesAvailable;
   final int year;
   final int month;
+  final int todayYear;
+  final int todayMonth;
   final int todayDay;
-  final Set<int> completedDays;
+  final Set<String> completedDateKeys;
   final bool showWidgetBanner;
 
-  String get monthLabel {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return '${months[(month - 1).clamp(0, 11)]} $year';
-  }
+  static String dateKey(int y, int m, int d) =>
+      '$y-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
+
+  bool isCompletedDay(int day) =>
+      completedDateKeys.contains(dateKey(year, month, day));
+
+  bool isToday(int day) =>
+      year == todayYear && month == todayMonth && day == todayDay;
+
+  String get monthLabel => 'Tháng $month, $year';
 
   int get daysInMonth {
     final nextMonth = month == 12
@@ -55,23 +56,27 @@ class DayStreakUiState {
     int? freezesAvailable,
     int? year,
     int? month,
+    int? todayYear,
+    int? todayMonth,
     int? todayDay,
-    Set<int>? completedDays,
+    Set<String>? completedDateKeys,
     bool? showWidgetBanner,
   }) => DayStreakUiState(
     streakDays: streakDays ?? this.streakDays,
     freezesAvailable: freezesAvailable ?? this.freezesAvailable,
     year: year ?? this.year,
     month: month ?? this.month,
+    todayYear: todayYear ?? this.todayYear,
+    todayMonth: todayMonth ?? this.todayMonth,
     todayDay: todayDay ?? this.todayDay,
-    completedDays: completedDays ?? this.completedDays,
+    completedDateKeys: completedDateKeys ?? this.completedDateKeys,
     showWidgetBanner: showWidgetBanner ?? this.showWidgetBanner,
   );
 }
 
 class DayStreakViewModel extends ChangeNotifier {
   DayStreakViewModel({DayStreakUiState? initial})
-    : _state = initial ?? const DayStreakUiState();
+    : _state = initial ?? DayStreakUiState();
 
   DayStreakUiState _state;
   DayStreakUiState get state => _state;
@@ -100,13 +105,33 @@ class DayStreakViewModel extends ChangeNotifier {
   }
 
   void toggleDayPractice(int day) {
-    final next = Set<int>.from(_state.completedDays);
-    if (next.contains(day)) {
-      next.remove(day);
+    final tapped = DateTime(_state.year, _state.month, day);
+    final today = DateTime(_state.todayYear, _state.todayMonth, _state.todayDay);
+    if (tapped.isAfter(today)) return;
+
+    final key = DayStreakUiState.dateKey(_state.year, _state.month, day);
+    final next = Set<String>.from(_state.completedDateKeys);
+    if (next.contains(key)) {
+      next.remove(key);
     } else {
-      next.add(day);
+      next.add(key);
     }
-    _state = _state.copyWith(completedDays: next, streakDays: next.length);
+
+    var streak = 0;
+    var cursor = today;
+    if (!next.contains(
+      DayStreakUiState.dateKey(cursor.year, cursor.month, cursor.day),
+    )) {
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    while (next.contains(
+      DayStreakUiState.dateKey(cursor.year, cursor.month, cursor.day),
+    )) {
+      streak++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+
+    _state = _state.copyWith(completedDateKeys: next, streakDays: streak);
     notifyListeners();
   }
 }

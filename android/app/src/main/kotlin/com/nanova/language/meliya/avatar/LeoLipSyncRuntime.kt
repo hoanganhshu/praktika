@@ -123,25 +123,45 @@ class LeoLipSyncRuntime(
      * correct yet visibly form the next phoneme before the sound reaches it.
      */
     fun audioContextForVideoFrame(embeddings: List<FloatArray>, frameIndex: Int): FloatArray {
+        return FloatArray(LeoAvatarContract.AUDIO_CONTEXT_FRAMES * LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
+            .also { fillAudioContextForVideoFrame(embeddings, frameIndex, it) }
+    }
+
+    /**
+     * Fills a caller-owned context buffer.  The live engine invokes this for
+     * every video frame, so allocating a new 8,192-float array here created
+     * steady GC pressure during longer conversations.
+     */
+    fun fillAudioContextForVideoFrame(
+        embeddings: List<FloatArray>,
+        frameIndex: Int,
+        destination: FloatArray,
+    ) {
         require(embeddings.isNotEmpty())
+        require(destination.size == LeoAvatarContract.AUDIO_CONTEXT_FRAMES * LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
         val embeddingRate = LeoAvatarContract.SAMPLE_RATE.toDouble() / LeoAvatarContract.AUDIO_HOP_SAMPLES
         val first = kotlin.math.floor(
             frameIndex / LeoAvatarContract.FPS.toDouble() * embeddingRate
         ).toInt()
-        return FloatArray(LeoAvatarContract.AUDIO_CONTEXT_FRAMES * LeoAvatarContract.AUDIO_EMBEDDING_SIZE).also { context ->
-            repeat(LeoAvatarContract.AUDIO_CONTEXT_FRAMES) { offset ->
-                val source = embeddings[(first + offset).coerceIn(0, embeddings.lastIndex)]
-                require(source.size == LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
-                source.copyInto(context, destinationOffset = offset * LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
-            }
+        repeat(LeoAvatarContract.AUDIO_CONTEXT_FRAMES) { offset ->
+            val source = embeddings[(first + offset).coerceIn(0, embeddings.lastIndex)]
+            require(source.size == LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
+            source.copyInto(destination, destinationOffset = offset * LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
         }
     }
 
     @Synchronized
     fun renderCrop(imageNchw: FloatArray, audioContext: FloatArray): FloatArray {
+        return FloatArray(imageNchw.size).also { renderCropInto(imageNchw, audioContext, it) }
+    }
+
+    /** Runs inference into a caller-owned output buffer for the live engine. */
+    @Synchronized
+    fun renderCropInto(imageNchw: FloatArray, audioContext: FloatArray, output: FloatArray) {
         val imageElements = 3 * profile.imageSize * profile.imageSize
         require(imageNchw.size == imageElements)
         require(audioContext.size == 16 * 512)
+        require(output.size == imageElements)
         imageInputBuffer.clear()
         imageInputBuffer.asFloatBuffer().put(imageNchw)
         contextInputBuffer.clear()
@@ -164,10 +184,8 @@ class LeoLipSyncRuntime(
             inputs,
             mutableMapOf<Int, Any>(0 to cropOutputBuffer),
         )
-        return FloatArray(imageNchw.size).also {
-            cropOutputBuffer.rewind()
-            cropOutputBuffer.asFloatBuffer().get(it)
-        }
+        cropOutputBuffer.rewind()
+        cropOutputBuffer.asFloatBuffer().get(output)
     }
 
     override fun close() {

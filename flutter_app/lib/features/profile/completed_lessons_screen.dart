@@ -88,12 +88,18 @@ class CompletedLessonsScreen extends StatelessWidget {
                         onTap: () => Navigator.of(context).pop(),
                       ),
                     ),
-                    const Text(
-                      'Buổi học đã hoàn thành',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 50),
+                      child: Text(
+                        'Buổi học đã hoàn thành',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ],
@@ -193,9 +199,13 @@ class CompletedLessonsScreen extends StatelessWidget {
                                   color: const Color(0xFF26203C),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: const Icon(
-                                  Icons.check_circle_rounded,
-                                  color: MeliyaColors.green,
+                                child: Icon(
+                                  item.xpEarned > 0
+                                      ? Icons.check_circle_rounded
+                                      : Icons.schedule_rounded,
+                                  color: item.xpEarned > 0
+                                      ? MeliyaColors.green
+                                      : MeliyaColors.textSecondary,
                                   size: 24,
                                 ),
                               ),

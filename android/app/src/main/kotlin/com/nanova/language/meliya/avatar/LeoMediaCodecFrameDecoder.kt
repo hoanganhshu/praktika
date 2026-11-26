@@ -9,6 +9,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.Handler
 import android.os.HandlerThread
+import java.nio.ByteBuffer
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -65,29 +66,16 @@ internal class LeoMediaCodecFrameDecoder(
         reader.setOnImageAvailableListener({ source ->
             val latest = source.acquireLatestImage() ?: return@setOnImageAvailableListener
             val frame = try {
-                // Do the one unavoidable source copy while this Image is still
-                // owned by ImageReader. On this Xiaomi, plane ByteBuffers can
-                // become inaccessible before their parent Image is closed, so
-                // manually walking them into NV21 is not safe.
+                // Direct decoder-plane buffers can lose their native address
+                // on this MediaTek device while the callback is active. Copy
+                // to JVM-owned NV21 first; JNI only receives a stable array.
                 val bitmap = Bitmap.createBitmap(
                     latest.width,
                     latest.height,
                     Bitmap.Config.ARGB_8888,
                 )
-                val planes = latest.planes
-                LeoNativeFrameProcessor.yuv420ToArgb(
-                    planes[0].buffer,
-                    planes[1].buffer,
-                    planes[2].buffer,
-                    latest.width,
-                    latest.height,
-                    planes[0].rowStride,
-                    planes[0].pixelStride,
-                    planes[1].rowStride,
-                    planes[1].pixelStride,
-                    planes[2].rowStride,
-                    planes[2].pixelStride,
-                    bitmap,
+                LeoNativeFrameProcessor.nv21ToArgb(
+                    yuv420ToNv21(latest), latest.width, latest.height, bitmap,
                 )
                 Frame(
                     bitmap = bitmap,
@@ -169,6 +157,36 @@ internal class LeoMediaCodecFrameDecoder(
         const val CODEC_TIMEOUT_US = 10_000L
         const val IMAGE_TIMEOUT_MS = 100L
         const val MAX_IN_FLIGHT = 2
+    }
+
+    private fun yuv420ToNv21(image: android.media.Image): ByteArray {
+        val width = image.width
+        val height = image.height
+        val output = ByteArray(width * height + width * height / 2)
+        val y = image.planes[0]
+        copyPlane(y.buffer, y.rowStride, y.pixelStride, width, height, output, 0)
+        val u = image.planes[1]
+        val v = image.planes[2]
+        val uBuffer = u.buffer.duplicate(); val vBuffer = v.buffer.duplicate()
+        val uBase = uBuffer.position(); val vBase = vBuffer.position()
+        var offset = width * height
+        for (row in 0 until height / 2) for (column in 0 until width / 2) {
+            output[offset++] = vBuffer.get(vBase + row * v.rowStride + column * v.pixelStride)
+            output[offset++] = uBuffer.get(uBase + row * u.rowStride + column * u.pixelStride)
+        }
+        return output
+    }
+
+    private fun copyPlane(source: ByteBuffer, rowStride: Int, pixelStride: Int, width: Int, height: Int, destination: ByteArray, offset: Int) {
+        val buffer = source.duplicate(); val base = buffer.position()
+        if (pixelStride == 1) {
+            for (row in 0 until height) {
+                buffer.position(base + row * rowStride)
+                buffer.get(destination, offset + row * width, width)
+            }
+        } else for (row in 0 until height) for (column in 0 until width) {
+            destination[offset + row * width + column] = buffer.get(base + row * rowStride + column * pixelStride)
+        }
     }
 
 }

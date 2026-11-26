@@ -5,13 +5,21 @@ import '../../core/widgets/meliya_common.dart';
 import 'vocabulary_deck_screen.dart';
 import 'vocabulary_view_model.dart';
 
-class HskDeckCatalogScreen extends StatelessWidget {
+class HskDeckCatalogScreen extends StatefulWidget {
   const HskDeckCatalogScreen({required this.decks, super.key});
 
   final List<ExploreDeckSummary> decks;
 
   @override
+  State<HskDeckCatalogScreen> createState() => _HskDeckCatalogScreenState();
+}
+
+class _HskDeckCatalogScreenState extends State<HskDeckCatalogScreen> {
+  bool _addedToCollection = false;
+
+  @override
   Widget build(BuildContext context) {
+    final decks = widget.decks;
     return Scaffold(
       backgroundColor: MeliyaColors.pureBlack,
       body: SafeArea(
@@ -55,7 +63,45 @@ class HskDeckCatalogScreen extends StatelessWidget {
                         size: 40,
                         iconSize: 22,
                         backgroundColor: const Color(0xFF1C1C1E),
-                        onTap: () {},
+                        onTap: () => showModalBottomSheet<void>(
+                          context: context,
+                          backgroundColor: const Color(0xFF18181D),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(20),
+                            ),
+                          ),
+                          builder: (ctx) => Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(
+                                    _addedToCollection
+                                        ? Icons.bookmark_remove_rounded
+                                        : Icons.bookmark_add_rounded,
+                                    color: Colors.white,
+                                  ),
+                                  title: Text(
+                                    _addedToCollection
+                                        ? 'Xóa khỏi bộ sưu tập'
+                                        : 'Thêm HSK 1 vào bộ sưu tập',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                  onTap: () {
+                                    setState(
+                                      () => _addedToCollection =
+                                          !_addedToCollection,
+                                    );
+                                    Navigator.of(ctx).pop();
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -214,34 +260,50 @@ class HskDeckCatalogScreen extends StatelessWidget {
               child: SizedBox(
                 height: 54,
                 child: Material(
-                  color: const Color(0xFF211736),
+                  color: _addedToCollection
+                      ? MeliyaColors.purple
+                      : const Color(0xFF211736),
                   borderRadius: BorderRadius.circular(28),
                   elevation: 10,
                   shadowColor: Colors.black.withValues(alpha: 0.7),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(28),
                     onTap: () {
+                      setState(() => _addedToCollection = !_addedToCollection);
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Đã thêm HSK 1 vào bộ sưu tập'),
+                        SnackBar(
+                          content: Text(
+                            _addedToCollection
+                                ? 'Đã thêm HSK 1 vào bộ sưu tập'
+                                : 'Đã xóa HSK 1 khỏi bộ sưu tập',
+                          ),
                         ),
                       );
                     },
-                    child: const Row(
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.add_rounded,
+                          _addedToCollection
+                              ? Icons.check_rounded
+                              : Icons.add_rounded,
                           size: 22,
-                          color: Color(0xFFC4B5FD),
+                          color: _addedToCollection
+                              ? Colors.white
+                              : const Color(0xFFC4B5FD),
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'Thêm vào bộ sưu tập',
+                          _addedToCollection
+                              ? 'Đã thêm vào bộ sưu tập'
+                              : 'Thêm vào bộ sưu tập',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFFC4B5FD),
+                            color: _addedToCollection
+                                ? Colors.white
+                                : const Color(0xFFC4B5FD),
                           ),
                         ),
                       ],

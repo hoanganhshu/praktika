@@ -323,69 +323,172 @@ Widget buildOnboardingStepPart2({
       return OnboardingScaffold(
         activeSegment: s.activeSegment,
         title: 'Sẵn sàng xem kết quả test từ vựng?',
-        subtitle: 'Vui lòng đăng nhập để nhận điểm của bạn',
+        subtitle: 'Trình độ dự kiến của bạn: ${s.estimatedCefr} (${s.totalKnownWords} từ đã biết)',
         onBack: onBack,
         onContinue: onNext,
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Email input card
-              Container(
-                height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1F),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFF2B2B32)),
-                ),
-                child: const Center(
-                  child: TextField(
-                    style: TextStyle(fontSize: 15, color: Colors.white),
-                    decoration: InputDecoration(
-                      hintText: 'Email',
-                      hintStyle: TextStyle(
-                        fontSize: 15,
-                        color: Color(0xFF9E9EA7),
+        body: Builder(
+          builder: (context) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1626),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: MeliyaColors.purple.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: MeliyaColors.purple,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          s.estimatedCefr,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                      border: InputBorder.none,
-                      isDense: true,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Đã nhận diện ${s.totalKnownWords} từ vựng',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'Nhập email để lưu lộ trình học cá nhân hóa',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF9E9EA7),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Email input card
+                Container(
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1C1C1F),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF2B2B32)),
+                  ),
+                  child: const Center(
+                    child: TextField(
+                      keyboardType: TextInputType.emailAddress,
+                      style: TextStyle(fontSize: 15, color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: 'Email (không bắt buộc)',
+                        hintStyle: TextStyle(
+                          fontSize: 15,
+                          color: Color(0xFF9E9EA7),
+                        ),
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              // Legal / Terms Notice
-              RichText(
-                textAlign: TextAlign.left,
-                text: const TextSpan(
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF9E9EA7),
-                    height: 1.35,
-                  ),
+                const SizedBox(height: 10),
+                // Legal / Terms Notice
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    TextSpan(text: 'Bằng cách gửi, bạn chấp nhận '),
-                    TextSpan(
-                      text: 'Điều khoản sử dụng',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                    const Text(
+                      'Bằng cách gửi, bạn chấp nhận ',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF9E9EA7)),
+                    ),
+                    GestureDetector(
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          backgroundColor: const Color(0xFF18181D),
+                          title: const Text('Điều khoản sử dụng'),
+                          content: const Text(
+                            'Ứng dụng Sumi cung cấp nội dung luyện nói và từ vựng cá nhân hóa phục vụ học tập hàng ngày.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Đóng'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      child: const Text(
+                        'Điều khoản sử dụng',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
-                    TextSpan(text: ' và '),
-                    TextSpan(
-                      text: 'Chính sách quyền riêng tư',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                    const Text(
+                      ' và ',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF9E9EA7)),
+                    ),
+                    GestureDetector(
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          backgroundColor: const Color(0xFF18181D),
+                          title: const Text('Chính sách quyền riêng tư'),
+                          content: const Text(
+                            'Dữ liệu học tập và giọng nói của bạn chỉ được sử dụng để đánh giá phát âm và tối ưu lộ trình học.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Đóng'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      child: const Text(
+                        'Chính sách quyền riêng tư',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          decoration: TextDecoration.underline,
+                        ),
                       ),
                     ),
-                    TextSpan(text: ' của Praktika'),
+                    const Text(
+                      ' của Sumi',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF9E9EA7)),
+                    ),
                   ],
                 ),
-              ),
               const SizedBox(height: 18),
               // Social Proof Banner Card
               Container(
@@ -517,53 +620,77 @@ Widget buildOnboardingStepPart2({
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         // Instagram icon
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFFF09433),
-                                Color(0xFFDC2743),
-                                Color(0xFFBC1888),
-                              ],
+                        GestureDetector(
+                          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Cộng đồng Sumi trên Instagram (@sumi.ai)'),
+                              duration: Duration(seconds: 2),
                             ),
                           ),
-                          child: const Icon(
-                            Icons.camera_alt_rounded,
-                            color: Colors.white,
-                            size: 16,
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFFF09433),
+                                  Color(0xFFDC2743),
+                                  Color(0xFFBC1888),
+                                ],
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.camera_alt_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
                         // Discord icon
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            color: const Color(0xFF5865F2),
+                        GestureDetector(
+                          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Cộng đồng Sumi trên Discord (discord.gg/sumi)'),
+                              duration: Duration(seconds: 2),
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.forum_rounded,
-                            color: Colors.white,
-                            size: 16,
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              color: const Color(0xFF5865F2),
+                            ),
+                            child: const Icon(
+                              Icons.forum_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
                         // TikTok icon
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            color: Colors.white,
+                        GestureDetector(
+                          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Cộng đồng Sumi trên TikTok (@sumi.lang)'),
+                              duration: Duration(seconds: 2),
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.music_note_rounded,
-                            color: Colors.black,
-                            size: 17,
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              color: Colors.white,
+                            ),
+                            child: const Icon(
+                              Icons.music_note_rounded,
+                              color: Colors.black,
+                              size: 17,
+                            ),
                           ),
                         ),
                       ],
@@ -574,261 +701,6 @@ Widget buildOnboardingStepPart2({
             ],
           ),
         ),
-      );
-
-    case OnboardingStep.superiorExperience:
-      return OnboardingScaffold(
-        activeSegment: s.activeSegment,
-        title: 'Praktika mang đến trải nghiệm học tập vượt trội',
-        subtitle:
-            'Cảm giác như học với một gia sư thật, nhưng thú vị hơn, tiện hơn và chỉ tốn một phần nhỏ chi phí',
-        onBack: onBack,
-        onContinue: onNext,
-        body: Stack(
-          alignment: Alignment.bottomCenter,
-          clipBehavior: Clip.none,
-          children: [
-            // Soft purple glow halo behind character
-            Positioned(
-              bottom: 10,
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF6C33FF).withValues(alpha: 0.25),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF6C33FF).withValues(alpha: 0.35),
-                      blurRadius: 90,
-                      spreadRadius: 30,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // Character portrait from Stitch with gradient fade at bottom
-            Positioned.fill(
-              child: ShaderMask(
-                shaderCallback: (bounds) {
-                  return const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0.72, 1.0],
-                    colors: [Colors.black, Colors.transparent],
-                  ).createShader(bounds);
-                },
-                blendMode: BlendMode.dstIn,
-                child: Image.asset(
-                  'assets/images/clean_tutor_portrait.png',
-                  fit: BoxFit.contain,
-                  alignment: Alignment.bottomCenter,
-                  errorBuilder: (_, _, _) => const SizedBox(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-    case OnboardingStep.appRating:
-      const reviews = [
-        (
-          'Madie VB',
-          'Google Play',
-          'Ứng dụng làm rất tốt. Mình thích nhiều cách học khác nhau như với gia sư và qua nhiều kiểu trò chơi, nên luyện tập rất vui. Bạn cũng có thể chọn chủ đề muốn luyện ngôn ngữ. Rất tương tác. Hỗ trợ khách hàng phản hồi nhanh và sẵn sàng giúp đỡ. Mình rất hài lòng với ứng dụng này và khuyên dùng mạnh mẽ.',
-        ),
-        (
-          'Muhtesem',
-          'App Store',
-          'Đây là một ứng dụng tuyệt vời, sửa lỗi của bạn, dạy cách tạo câu, giới thiệu từ vựng mới, và cho bạn thảo luận bất kỳ chủ đề nào bạn muốn hoặc các chủ đề được đặt cho ngày hôm đó. Chắc chắn rất đáng tiền.',
-        ),
-        (
-          'Nabin Khatri',
-          'Google Play',
-          'Mình đã dùng Praktika vài tuần rồi và nó thật sự giúp mình tự tin hơn khi nói tiếng Anh. Các avatar AI trông rất thật và làm cho cuộc trò chuyện vui, tự nhiên. Mình thích việc có thể chọn nhiều giọng và chủ đề khác nhau, nhất là bài học phỏng vấn xin việc và du lịch.',
-        ),
-      ];
-      return OnboardingScaffold(
-        activeSegment: s.activeSegment,
-        title: 'Hơn 30 triệu người',
-        subtitle: 'đang học với Praktika',
-        onBack: onBack,
-        onContinue: onNext,
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-          children: [
-            // Rating Laurel badge
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CustomPaint(
-                  size: const Size(20, 24),
-                  painter: const LaurelPainter(color: Color(0xFFC4B5FD)),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'Đánh giá ứng dụng: 4.7*',
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                CustomPaint(
-                  size: const Size(20, 24),
-                  painter: const LaurelPainter(
-                    color: Color(0xFFC4B5FD),
-                    flip: true,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            // 5 Gold Stars
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                5,
-                (_) => const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 2),
-                  child: Text(
-                    '★',
-                    style: TextStyle(
-                      color: Color(0xFFFFAE1A),
-                      fontSize: 22,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            // Stacked Overlapping User Avatars
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildStackedAvatar('👨‍💼', const Color(0xFF334155)),
-                Transform.translate(
-                  offset: const Offset(-8, 0),
-                  child: _buildStackedAvatar('🧔', const Color(0xFF047857)),
-                ),
-                Transform.translate(
-                  offset: const Offset(-16, 0),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFFFAE1A),
-                      border: Border.all(
-                        color: const Color(0xFF12101F),
-                        width: 2,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'JS',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-                Transform.translate(
-                  offset: const Offset(-24, 0),
-                  child: _buildStackedAvatar('🧑‍🎓', const Color(0xFF4338CA)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Testimonials Cards
-            ...List.generate(
-              reviews.length,
-              (i) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: StaggeredListItem(
-                  index: i,
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1C182E),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  reviews[i].$1,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    letterSpacing: 0.2,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  '★★★★★',
-                                  style: TextStyle(
-                                    color: Color(0xFFFFAE1A),
-                                    fontSize: 12,
-                                    letterSpacing: 1,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.06),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.08),
-                                ),
-                              ),
-                              child: Text(
-                                reviews[i].$2,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.white.withValues(alpha: 0.6),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          reviews[i].$3,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            height: 1.45,
-                            color: Color(0xFFD1D5DB),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
         ),
       );
 
@@ -836,31 +708,188 @@ Widget buildOnboardingStepPart2({
       final currentTutorId = s.selectedTutorId;
       return OnboardingScaffold(
         activeSegment: s.activeSegment,
-        title: 'Chọn gia sư AI của bạn',
-        subtitle: 'Chọn người đồng hành phù hợp với mục tiêu của bạn',
+        title: 'Chọn gia sư của bạn',
+        subtitle: 'Bạn có thể đổi gia sư bất cứ lúc nào',
         onBack: onBack,
         onContinue: onNext,
-        body: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            childAspectRatio: 0.72,
-            crossAxisSpacing: 14,
-            mainAxisSpacing: 14,
-          ),
-          itemCount: Tutors.all.length,
+        body: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          itemCount: Tutors.unlocked.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 14),
           itemBuilder: (_, index) {
-            final tutor = Tutors.all[index];
+            final tutor = Tutors.unlocked[index];
+            final isSelected = currentTutorId == tutor.id;
             return StaggeredListItem(
               index: index,
-              child: TutorCard(
-                tutor: tutor,
-                selected: currentTutorId == tutor.id,
+              child: GestureDetector(
                 onTap: () {
                   if (tutor.isUnlocked) {
                     vm.setTutor(tutor.id);
                   }
                 },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? const Color(0xFF1E1E28)
+                        : const Color(0xFF18191F),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFF7C3AED)
+                          : Colors.transparent,
+                      width: 2,
+                    ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: const Color(0xFF7C3AED).withValues(alpha: 0.32),
+                              blurRadius: 18,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Tutor Avatar (80x80)
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                          color: const Color(0xFF262626),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Image.asset(
+                          tutor.image,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      // Tutor Details
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  tutor.name,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const Spacer(),
+                                if (tutor.isNew)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEF4444),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Text(
+                                      'Mới',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.volume_up_rounded,
+                                  size: 14,
+                                  color: Color(0xFF9CA3AF),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  tutor.accent,
+                                  style: const TextStyle(
+                                    color: Color(0xFFD1D5DB),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                for (final tag in const [
+                                  'Nhiệt tình',
+                                  'Hiện đại',
+                                  'Chuẩn giọng',
+                                ])
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF252830),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      tag,
+                                      style: const TextStyle(
+                                        color: Color(0xFFD1D5DB),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF23262F),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFF374151).withValues(
+                                    alpha: 0.6,
+                                  ),
+                                ),
+                              ),
+                              child: const Text(
+                                'Dạy bằng ngôn ngữ mẹ đẻ của bạn',
+                                style: TextStyle(
+                                  color: Color(0xFF9CA3AF),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             );
           },
@@ -878,7 +907,7 @@ Widget buildOnboardingStepPart2({
     case OnboardingStep.personalizedPlan:
       final name = s.learnerName.trim().isEmpty ? 'Bạn' : s.learnerName.trim();
       return OnboardingScaffold(
-        activeSegment: 6,
+        activeSegment: OnboardingUiState.totalSurveySteps,
         title: '$name, kế hoạch cá nhân hóa của bạn đã sẵn sàng!',
         subtitle: 'Chúng tôi đã xây dựng một chiến lược phát triển cá nhân phù hợp với mục tiêu của bạn',
         onBack: onBack,
@@ -898,19 +927,7 @@ Widget buildOnboardingStepPart2({
 
 
 
-Widget _buildStackedAvatar(String emoji, Color bg) {
-  return Container(
-    width: 36,
-    height: 36,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: bg,
-      border: Border.all(color: const Color(0xFF12101F), width: 2),
-    ),
-    alignment: Alignment.center,
-    child: Text(emoji, style: const TextStyle(fontSize: 16)),
-  );
-}
+
 
 class LaurelPainter extends CustomPainter {
   const LaurelPainter({this.color = const Color(0xFFD4AF37), this.flip = false});
@@ -1072,169 +1089,270 @@ class _BuildingExperienceStepState extends State<BuildingExperienceStep>
     final checklist = [
       ('✨', '${_tutor.name} đang chọn chủ đề bạn sẽ thích'),
       ('💬', '${_tutor.name} đang chuẩn bị các hội thoại đầu tiên'),
-      ('🤖', '${_tutor.name} đang tải model gia sư AI & giọng nói'),
+      ('📊', '${_tutor.name} đang tối ưu lộ trình học của bạn'),
       ('✅', '${_tutor.name} đang hoàn thiện kế hoạch của bạn'),
     ];
 
-    return OnboardingScaffold(
-      activeSegment: widget.activeSegment,
-      title: '${_tutor.name} đang xây dựng trải nghiệm riêng cho bạn...',
-      subtitle: null,
-      onBack: widget.onBack,
-      onContinue: widget.onContinue,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        children: [
-          // Circular Avatar with Gradient Ring
-          Center(
-            child: SizedBox(
-              width: 116,
-              height: 116,
-              child: Stack(
-                alignment: Alignment.center,
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D0D11),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top Segmented Progress Bar + optional Back button
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 20, 8),
+              child: Row(
                 children: [
-                  // Gradient Ring using CustomPaint
-                  CustomPaint(
-                    size: const Size(116, 116),
-                    painter: _GradientProgressRingPainter(progress: progress),
-                  ),
-                  // Tutor Avatar
-                  ClipOval(
-                    child: Image.asset(
-                      _tutor.image,
-                      width: 92,
-                      height: 92,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const Icon(Icons.person, size: 60, color: Colors.white54),
+                  if (widget.onBack != null) ...[
+                    MeliyaCircleIconButton(
+                      icon: Icons.chevron_left_rounded,
+                      size: 36,
+                      iconSize: 22,
+                      backgroundColor: const Color(0xFF1F1F26),
+                      onTap: widget.onBack!,
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: OnboardingProgressBar(
+                      activeSegment: widget.activeSegment,
+                      totalSegments: 21,
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          // Percentage
-          Center(
-            child: Text(
-              '$percent%',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFA855F7),
-                letterSpacing: 0.3,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          // Checklist Items
-          ...List.generate(
-            checklist.length,
-            (i) {
-              final isDone = progress >= ((i + 1) * 0.25);
-              final inProgress = !isDone && (progress >= i * 0.25);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: StaggeredListItem(
-                  index: i,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF14131B),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isDone
-                            ? const Color(0xFF10B981).withValues(alpha: 0.3)
-                            : inProgress
-                                ? const Color(0xFFA855F7).withValues(alpha: 0.3)
-                                : const Color(0xFF22212E),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(checklist[i].$1, style: const TextStyle(fontSize: 17)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            checklist[i].$2,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: isDone ? FontWeight.w600 : FontWeight.w500,
-                              color: isDone ? Colors.white : const Color(0xFFD4D4D8),
+            // Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                child: Column(
+                  children: [
+                    // Avatar with Circular Gradient Progress Ring
+                    SizedBox(
+                      width: 108,
+                      height: 108,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          CustomPaint(
+                            size: const Size(108, 108),
+                            painter: _GradientProgressRingPainter(progress: progress),
+                          ),
+                          Container(
+                            width: 84,
+                            height: 84,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.black.withValues(alpha: 0.4),
+                                width: 2,
+                              ),
+                            ),
+                            child: ClipOval(
+                              child: Image.asset(
+                                _tutor.image,
+                                width: 84,
+                                height: 84,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const Icon(
+                                  Icons.person,
+                                  size: 50,
+                                  color: Colors.white54,
+                                ),
+                              ),
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    // Percentage text below avatar
+                    Text(
+                      '$percent%',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFA855F7),
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // Heading Title
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        '${_tutor.name} đang xây dựng trải nghiệm riêng cho bạn...',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          height: 1.25,
+                          letterSpacing: -0.3,
                         ),
-                        const SizedBox(width: 8),
-                        if (isDone)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981).withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0xFF10B981).withValues(alpha: 0.45),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Checklist Items (matching Stitch screen_8af3)
+                    ...List.generate(checklist.length, (i) {
+                      final isDone = progress >= ((i + 1) * 0.25);
+                      final inProgress = !isDone && (progress >= i * 0.25);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Text(checklist[i].$1, style: const TextStyle(fontSize: 18)),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                checklist[i].$2,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFFF4F4F5),
+                                  letterSpacing: -0.2,
+                                ),
                               ),
                             ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.check_rounded,
+                            const SizedBox(width: 8),
+                            if (isDone)
+                              const Text(
+                                'Xong',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
                                   color: Color(0xFF10B981),
-                                  size: 13,
                                 ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Done',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF10B981),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (inProgress)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(
-                                width: 11,
-                                height: 11,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation(Color(0xFFA855F7)),
-                                ),
-                              ),
-                              const SizedBox(width: 5),
+                              )
+                            else if (inProgress)
                               Text(
                                 i == 2 && _downloadFraction > 0 && _downloadFraction < 1
                                     ? 'Tải ${(_downloadFraction * 100).toInt()}%'
-                                    : 'Đang xử lý...',
+                                    : 'Đang tải',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFFA855F7),
                                   fontWeight: FontWeight.w500,
+                                  color: Color(0xFFA855F7),
+                                ),
+                              )
+                            else
+                              const Text(
+                                'Đang tải',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF71717A),
                                 ),
                               ),
-                            ],
-                          )
-                        else
+                          ],
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 26),
+                    // Testimonial Card matching Stitch screen_8af3
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF18181D).withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: const Color(0xFF26262E)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.4),
+                            blurRadius: 16,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
                           const Text(
-                            'Đang đợi',
+                            'Trải nghiệm Sumi được cá nhân hóa rất đúng với tôi. Cảm giác như có một gia sư riêng trong túi vậy.',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF71717A),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w400,
+                              color: Color(0xFFD4D4D8),
+                              height: 1.45,
                             ),
                           ),
-                      ],
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF23232A),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: const Color(0xFF3F3F46).withValues(alpha: 0.6),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: const Color(0xFF374151),
+                                    border: Border.all(color: const Color(0xFF4B5563)),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Text(
+                                    'SG',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                const Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Samuel Goldstone',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Đánh giá trên App Store',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Color(0xFFA1A1AA),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                  ],
                 ),
-              );
-            },
-          ),
-        ],
+              ),
+            ),
+            // iOS style home indicator
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              width: 140,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1248,13 +1366,13 @@ class _GradientProgressRingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width - 6) / 2;
+    final radius = (size.width - 5) / 2;
 
     // Background track
     final bgPaint = Paint()
       ..color = const Color(0xFF1E1E26)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.0;
+      ..strokeWidth = 3.5;
     canvas.drawCircle(center, radius, bgPaint);
 
     final p = progress.clamp(0.0, 1.0);
@@ -1271,7 +1389,7 @@ class _GradientProgressRingPainter extends CustomPainter {
     final arcPaint = Paint()
       ..shader = gradient.createShader(rect)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.0
+      ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round;
 
     final sweepAngle = p * 2 * 3.141592653589793;

@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import '../../core/avatar/avatar_model_cache.dart';
+import '../../core/device/device_checker.dart';
 import '../../core/network/sumi_backend_api.dart';
 import '../../core/theme/meliya_theme.dart';
 import '../tutors/tutor_selection_view_model.dart';
@@ -392,6 +393,8 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
   static const EventChannel _avatarFrames = EventChannel('sumi/avatar_frames');
   AvatarDownloadProgress? _downloadProgress;
   String? _downloadError;
+  bool _isCheckingDevice = true;
+  bool _isUnsupportedEmulator = false;
   bool _isPreparingRuntime = true;
   bool _isSubmittingSpeech = false;
   int _modelResolution = 128;
@@ -412,6 +415,21 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
       roadmapNodeId: widget.roadmapNodeId,
       onTutorReply: _speakChinese,
     );
+    _checkDeviceAndInit();
+  }
+
+  Future<void> _checkDeviceAndInit() async {
+    final emulator = await DeviceChecker.isEmulator();
+    if (!mounted) return;
+    if (emulator) {
+      setState(() {
+        _isCheckingDevice = false;
+        _isUnsupportedEmulator = true;
+        _isPreparingRuntime = false;
+      });
+      return;
+    }
+    setState(() => _isCheckingDevice = false);
     _frameSubscription = _avatarFrames.receiveBroadcastStream().listen((event) {
       if (event is! Map) return;
       if (event['idle'] == true) return;
@@ -518,13 +536,26 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
 
   Future<void> _speakChinese(String text) async {
     if (text.trim().isEmpty || _viewModel.state.isMuted) return;
+    // A native turn owns both the AudioTrack clock and a live GPU render
+    // worker. Stopping only flutter_tts here left the previous worker alive
+    // until its own audio callback, so a fast follow-up reply could contend
+    // for the GPU and present stale frames. Tear down the old native epoch
+    // before allocating the next one.
+    final previousSerial = _speechSerial;
+    if (previousSerial > 0) {
+      await _avatarChannel.invokeMethod<void>('stopLipSync', {
+        'requestId': previousSerial,
+        // Preserve the last GPU frame while the next reply primes. Native
+        // invalidates the old epoch but does not flash the overlay to idle.
+        'preserveVisual': true,
+      });
+    }
     final serial = ++_speechSerial;
     // The idle clip is the always-on visual clock.  Do not pause it while
     // LiteRT is preparing its lead buffer: on a slower phone that used to
     // leave a frozen portrait on screen for several hundred milliseconds.
     // It is covered only when the first speech frame is ready to be played.
     await _tts.stop();
-    await _tts.setLanguage('zh-CN');
     final dir = await getApplicationSupportDirectory();
     final audioKey = sha256.convert(
       utf8.encode('${widget.tutorId}|${widget.roadmapNodeId}|${text.trim()}'),
@@ -534,12 +565,17 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
     // the API nor DNS is available. The bundled route is raw PCM16LE, not a
     // WAV container, so native AudioTrack and the lip-sync model share one
     // PCM clock just like the reference runtime.
-    final bundledAudio = _offlineTtsAssetFor(text.trim());
+    // Until the streaming backend is online every native turn must use the
+    // same known-good PCM16LE path.  Device TTS produces WAVs with variable
+    // sample rate/lead time, which makes later turns drift from the primed
+    // opening turn. The backend can later replace this asset with streamed
+    // 24 kHz PCM without changing the player or render clock.
+    final matchedOffline = _offlineTtsAssetFor(text.trim());
     final audioFile = File(
-      '${dir.path}/avatar_audio_$audioKey${bundledAudio == null ? '.wav' : '.pcm'}',
+      '${dir.path}/avatar_audio_$audioKey.pcm',
     );
-    if (bundledAudio != null) {
-      await _copyBundledAudio(bundledAudio, audioFile);
+    if (!audioFile.existsSync() && matchedOffline != null) {
+      await _copyBundledAudio(matchedOffline, audioFile);
     }
     if (_serverOpeningAudioPending) {
       _serverOpeningAudioPending = false;
@@ -620,8 +656,8 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
   }
 
   Future<void> _prepareIdleVideo() async {
-    final asset = widget.tutorId == 'stella'
-        ? 'assets/videos/stella_idle_24fps.mp4'
+    final asset = widget.tutorId == 'leo'
+        ? 'assets/videos/leo_idle_24fps.mp4'
         : 'assets/videos/leo_idle_24fps.mp4';
     // Native AvatarSurface uses a TextureView/MediaCodec loop, like the
     // reference player. Flutter only copies the packaged asset once so native
@@ -819,6 +855,132 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
   Widget build(BuildContext context) {
     final tutor = Tutors.byId(widget.tutorId);
 
+    if (_isCheckingDevice) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _LightCircleBtn(
+                    icon: Icons.close_rounded,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ),
+              const Expanded(
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_isUnsupportedEmulator) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0E0E12),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF1C1C24),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 82,
+                          height: 82,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF702DFF).withValues(alpha: 0.16),
+                          ),
+                          child: const Icon(
+                            Icons.phonelink_erase_rounded,
+                            size: 40,
+                            color: Color(0xFFA78BFA),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        const Text(
+                          'Không hoạt động trên thiết bị này',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Tính năng trò chuyện trực tiếp với gia sư AI 3D không hỗ trợ chạy trên máy ảo. Bạn vẫn có thể quay lại để sử dụng các tính năng khác.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            height: 1.45,
+                            color: Color(0xFF9CA3AF),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        SizedBox(
+                          width: 200,
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: MeliyaColors.purple,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: const Text(
+                              'Quay lại',
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
@@ -838,24 +1000,42 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
                         icon: Icons.close_rounded,
                         onTap: () => Navigator.of(context).pop(),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            tutor.name,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF111827),
+                      GestureDetector(
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: const Color(0xFF18181D),
+                            title: Text('Gia sư ${tutor.name}'),
+                            content: Text(
+                              'Giọng đọc: ${tutor.accent}\nChế độ: Hội thoại 1-1 tiếng Trung (HSK 1).',
                             ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(),
+                                child: const Text('Đóng'),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: Color(0xFF374151),
-                            size: 20,
-                          ),
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              tutor.name,
+                              style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF111827),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: Color(0xFF374151),
+                              size: 20,
+                            ),
+                          ],
+                        ),
                       ),
                       PopupMenuButton<int>(
                         tooltip: 'Chuyển model',
@@ -1032,17 +1212,35 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Container(
-                                  width: 22,
-                                  height: 22,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.white.withValues(alpha: 0.22),
+                                GestureDetector(
+                                  onTap: () => showDialog<void>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      backgroundColor: const Color(0xFF18181D),
+                                      title: const Text('Nhận xét câu nói'),
+                                      content: Text(
+                                        'Câu của bạn: "${msg.text}"\n\nGợi ý: Phát âm rõ thanh điệu và giữ nhịp tự nhiên khi giao tiếp.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.of(ctx).pop(),
+                                          child: const Text('Đã hiểu'),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  child: const Icon(
-                                    Icons.question_mark_rounded,
-                                    size: 13,
-                                    color: Colors.white,
+                                  child: Container(
+                                    width: 22,
+                                    height: 22,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.white.withValues(alpha: 0.22),
+                                    ),
+                                    child: const Icon(
+                                      Icons.question_mark_rounded,
+                                      size: 13,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1123,7 +1321,7 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
                       if (state.showHint)
                         GestureDetector(
                           onTap: () => _viewModel.sendText(
-                            'My country is Vietnam. It is famous for pho and Ha Long Bay.',
+                            '我的国家是越南，以河粉闻名。',
                           ),
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
@@ -1136,7 +1334,7 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: const Text(
-                              'Gợi ý: "My country is Vietnam. It is famous for pho."',
+                              'Gợi ý: "我的国家是越南，以河粉闻名。" (Wǒ de guójiā shì Yuènán...)',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -1288,7 +1486,7 @@ class _RuntimeDownloadOverlay extends StatelessWidget {
                 Text(
                   failed
                       ? 'Không tải được model'
-                      : 'Downloading tutor models… $percent%',
+                      : 'Đang tải dữ liệu gia sư… $percent%',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Colors.white,

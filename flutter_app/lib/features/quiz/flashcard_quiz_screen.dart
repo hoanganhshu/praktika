@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../core/theme/meliya_theme.dart';
 import '../../core/widgets/meliya_common.dart';
@@ -15,9 +16,25 @@ class FlashcardQuizScreen extends StatefulWidget {
 
 class _FlashcardQuizScreenState extends State<FlashcardQuizScreen> {
   final FlashcardQuizViewModel _viewModel = FlashcardQuizViewModel();
+  final FlutterTts _tts = FlutterTts();
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('zh-CN');
+    _tts.setSpeechRate(0.45);
+  }
+
+  Future<void> _speakWord(String word) async {
+    try {
+      await _tts.stop();
+      await _tts.speak(word);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
+    _tts.stop();
     _viewModel.dispose();
     super.dispose();
   }
@@ -80,22 +97,107 @@ class _FlashcardQuizScreenState extends State<FlashcardQuizScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        IconButton(
-                          onPressed: () {},
+                        PopupMenuButton<String>(
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 36,
-                            minHeight: 36,
-                          ),
-                          icon: const Icon(
-                            Icons.more_vert_rounded,
-                            color: MeliyaColors.textSecondary,
-                            size: 22,
+                          color: const Color(0xFF1F1F26),
+                          onSelected: (value) {
+                            if (value == 'restart') {
+                              _viewModel.restart();
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'restart',
+                              child: Text('Làm lại từ đầu'),
+                            ),
+                          ],
+                          child: const SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Icon(
+                              Icons.more_vert_rounded,
+                              color: MeliyaColors.textSecondary,
+                              size: 22,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
+                  if (state.isCompleted)
+                    Expanded(
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 84,
+                              height: 84,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: MeliyaColors.purple.withValues(alpha: 0.2),
+                              ),
+                              child: const Icon(
+                                Icons.emoji_events_rounded,
+                                size: 46,
+                                color: Color(0xFFFBBF24),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            const Text(
+                              'Hoàn thành bài kiểm tra!',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Bạn trả lời đúng ${state.correctCount} / ${FlashcardQuizUiState.allQuestions.length} câu',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: MeliyaColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 28),
+                            SizedBox(
+                              width: 220,
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: _viewModel.restart,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: MeliyaColors.purpleButton,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Làm lại',
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              child: const Text(
+                                'Quay về',
+                                style: TextStyle(
+                                  color: MeliyaColors.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else ...[
                   const SizedBox(height: 8),
                   // Question Title Card matching screen_db8c
                   Container(
@@ -150,12 +252,27 @@ class _FlashcardQuizScreenState extends State<FlashcardQuizScreen> {
                             color: const Color(0xFF2A2A30),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Text(
-                            state.question.targetWord,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFFE0E0E6),
+                          child: InkWell(
+                            onTap: () => _speakWord(state.question.targetWord),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  state.question.targetWord,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFE0E0E6),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.volume_up_rounded,
+                                  size: 15,
+                                  color: Color(0xFF9B8CFF),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -293,11 +410,10 @@ class _FlashcardQuizScreenState extends State<FlashcardQuizScreen> {
                                   : null),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: MeliyaColors.purpleButton,
-                          disabledBackgroundColor: MeliyaColors.purpleButton
-                              .withValues(alpha: 0.85),
+                          disabledBackgroundColor: const Color(0xFF282633),
                           foregroundColor: Colors.white,
                           disabledForegroundColor: Colors.white.withValues(
-                            alpha: 0.9,
+                            alpha: 0.45,
                           ),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -314,6 +430,7 @@ class _FlashcardQuizScreenState extends State<FlashcardQuizScreen> {
                       ),
                     ),
                   ),
+                  ],
                   const MeliyaHomeIndicator(),
                 ],
               ),
@@ -381,6 +498,7 @@ class _QuizPhotoCard extends StatelessWidget {
                 option.meaning,
                 textAlign: TextAlign.center,
                 maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,

@@ -77,7 +77,7 @@ class PracticeUiState {
     PracticeModeTile(
       id: 'handwriting',
       label: 'Tập viết',
-      icon: Icons.theater_comedy_rounded,
+      icon: Icons.edit_rounded,
       bgColor: Color(0xFF3A2713),
       borderColor: Color(0xFF5E3F1E),
       iconColor: Color(0xFFF59E0B),
@@ -85,7 +85,7 @@ class PracticeUiState {
     PracticeModeTile(
       id: 'quiz',
       label: 'Trắc nghiệm',
-      icon: Icons.gavel_rounded,
+      icon: Icons.quiz_rounded,
       bgColor: Color(0xFF3E1920),
       borderColor: Color(0xFF6B2834),
       iconColor: Color(0xFFF87171),
@@ -93,7 +93,7 @@ class PracticeUiState {
     PracticeModeTile(
       id: 'interview',
       label: 'Phỏng vấn',
-      icon: Icons.help_center_rounded,
+      icon: Icons.record_voice_over_rounded,
       bgColor: Color(0xFF102E40),
       borderColor: Color(0xFF1B4D6B),
       iconColor: Color(0xFF38BDF8),
@@ -103,7 +103,7 @@ class PracticeUiState {
   static const defaultRow1 = [
     QuickScenarioChip(
       id: 'pronunciation',
-      title: 'Visa Application Questions',
+      title: 'Hỏi đáp xin Visa',
       icon: Icons.badge_rounded,
       iconBg: Color(0xFF1D4ED8),
       iconColor: Colors.white,
@@ -117,7 +117,7 @@ class PracticeUiState {
     ),
     QuickScenarioChip(
       id: 'documents',
-      title: 'Documents Check',
+      title: 'Kiểm tra hồ sơ',
       icon: Icons.description_rounded,
       iconBg: Color(0xFF374151),
       iconColor: Colors.white,
@@ -127,7 +127,7 @@ class PracticeUiState {
   static const defaultRow2 = [
     QuickScenarioChip(
       id: 'quiz',
-      title: 'Booking a Language Test',
+      title: 'Đăng ký thi HSK',
       icon: Icons.assignment_rounded,
       iconBg: Color(0xFF4B3B2B),
       iconColor: Color(0xFFFBBF24),
@@ -141,7 +141,7 @@ class PracticeUiState {
     ),
     QuickScenarioChip(
       id: 'interview',
-      title: 'Job Interview',
+      title: 'Phỏng vấn xin việc',
       icon: Icons.work_rounded,
       iconBg: Color(0xFF4A2E2E),
       iconColor: Color(0xFFFCA5A5),
@@ -151,23 +151,23 @@ class PracticeUiState {
   static const defaultTopics = [
     PracticeTopicCardData(
       id: 'restaurant',
-      sectionTitle: 'Lifestyle',
-      title: 'Restaurant',
-      activityCountLabel: '26 hoạt động',
+      sectionTitle: 'Đời sống',
+      title: 'Nhà hàng & Ẩm thực',
+      activityCountLabel: '3 hoạt động',
       imageAsset: 'assets/images/restaurant_lifestyle.png',
     ),
     PracticeTopicCardData(
       id: 'art',
-      sectionTitle: 'Art',
-      title: 'Museum & Culture',
-      activityCountLabel: '18 hoạt động',
+      sectionTitle: 'Nghệ thuật',
+      title: 'Bảo tàng & Văn hóa',
+      activityCountLabel: '2 hoạt động',
       imageAsset: 'assets/images/practice_history_museum.png',
     ),
     PracticeTopicCardData(
       id: 'travel',
-      sectionTitle: 'Travel',
-      title: 'Beach & Resort',
-      activityCountLabel: '14 hoạt động',
+      sectionTitle: 'Du lịch',
+      title: 'Biển & Khu nghỉ dưỡng',
+      activityCountLabel: '2 hoạt động',
       imageAsset: 'assets/images/practice_beach.png',
     ),
   ];

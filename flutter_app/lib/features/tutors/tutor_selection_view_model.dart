@@ -28,34 +28,54 @@ abstract final class Tutors {
     image: 'assets/images/tutor_leo.png',
     isUnlocked: true,
   );
-  static const stella = TutorData(
-    id: 'stella',
-    name: 'Stella',
+
+  static const skye = TutorData(
+    id: 'skye',
+    name: 'Skye',
     accent: 'American',
-    image: 'assets/images/tutor_stella.webp',
-    isUnlocked: true,
+    image: 'assets/images/tutor_skye.png',
+    isUnlocked: false,
   );
+
   static const raven = TutorData(
     id: 'raven',
     name: 'Raven',
     accent: 'American',
-    image: 'assets/images/tutor_girl.png',
-    isNew: true,
-    isUnlocked: false,
-  );
-  static const tama = TutorData(
-    id: 'tama',
-    name: 'Tama',
-    accent: 'Standard',
-    image: 'assets/images/tutor_leo.png',
+    image: 'assets/images/tutor_raven.png',
     isNew: true,
     isUnlocked: false,
   );
 
-  static const all = [leo, stella, raven, tama];
+  static const noah = TutorData(
+    id: 'noah',
+    name: 'Noah',
+    accent: 'American',
+    image: 'assets/images/tutor_noah.png',
+    isNew: true,
+    isUnlocked: false,
+  );
 
-  static TutorData byId(String id) =>
-      all.firstWhere((t) => t.id == id, orElse: () => leo);
+  static const susan = TutorData(
+    id: 'susan',
+    name: 'Susan',
+    accent: 'American',
+    image: 'assets/images/tutor_susan.png',
+    isUnlocked: false,
+  );
+
+  static const alisha = TutorData(
+    id: 'alisha',
+    name: 'Alisha',
+    accent: 'American',
+    image: 'assets/images/tutor_alisha.png',
+    isUnlocked: false,
+  );
+
+  static const all = [leo];
+
+  static List<TutorData> get unlocked => all;
+
+  static TutorData byId(String id) => leo;
 }
 
 class TutorSelectionUiState {

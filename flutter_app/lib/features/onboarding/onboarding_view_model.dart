@@ -20,8 +20,6 @@ enum OnboardingStep {
   vocabularyB1,
   vocabularyC1,
   vocabularyResult,
-  superiorExperience,
-  appRating,
   tutorSelection,
   buildingExperience,
   personalizedPlan,
@@ -48,7 +46,7 @@ class OnboardingUiState {
     this.knownA1Words = const {'水 (Shuǐ)'},
     this.knownB1Words = const {'经验 (Jīngyàn)'},
     this.knownC1Words = const {},
-    this.selectedTutorId = 'stella',
+    this.selectedTutorId = 'leo',
   });
 
   final int stepIndex;
@@ -74,7 +72,8 @@ class OnboardingUiState {
 
   OnboardingStep get currentStep => OnboardingStep.values[stepIndex];
   int get totalSteps => OnboardingStep.values.length;
-  int get activeSegment => ((stepIndex / totalSteps) * 6).floor().clamp(0, 5);
+  static const int totalSurveySteps = 21;
+  int get activeSegment => (stepIndex - 1).clamp(0, totalSurveySteps - 1);
   int get totalKnownWords =>
       knownA1Words.length + knownB1Words.length + knownC1Words.length;
 
@@ -134,7 +133,7 @@ class OnboardingViewModel extends ChangeNotifier {
   OnboardingViewModel({
     int initialStepIndex = 0,
     String initialTargetLanguage = 'zh',
-    String initialTutor = 'stella',
+    String initialTutor = 'leo',
   })  : _state = OnboardingUiState(
           stepIndex: initialStepIndex,
           targetLanguage: initialTargetLanguage,

@@ -217,15 +217,20 @@ class _PracticeScreenState extends State<PracticeScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    topic.sectionTitle,
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                      letterSpacing: -0.3,
+                                  Expanded(
+                                    child: Text(
+                                      topic.sectionTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                        letterSpacing: -0.3,
+                                      ),
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
                                   GestureDetector(
                                     onTap: () => Navigator.of(context).push(
                                       MaterialPageRoute<void>(
@@ -301,6 +306,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                                       ),
                                       Positioned(
                                         left: 20,
+                                        right: 20,
                                         bottom: 20,
                                         child: Column(
                                           crossAxisAlignment:
@@ -308,6 +314,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
                                           children: [
                                             Text(
                                               topic.activityCountLabel,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w500,
@@ -317,6 +325,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
                                             const SizedBox(height: 4),
                                             Text(
                                               topic.title,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                 fontSize: 25,
                                                 fontWeight: FontWeight.w800,

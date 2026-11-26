@@ -46,7 +46,7 @@ class TodayFlashcardUiState {
   final bool isPlayingAudio;
 
   FlashcardEntry get currentCard => cards[currentIndex];
-  int get cardsLeft => (14 - currentIndex - 1).clamp(0, 14);
+  int get cardsLeft => (cards.length - currentIndex - 1).clamp(0, cards.length);
   bool get canUndo => currentIndex > 0;
 
   static const defaultCards = [

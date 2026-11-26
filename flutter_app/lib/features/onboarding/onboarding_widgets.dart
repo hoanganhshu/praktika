@@ -3,12 +3,59 @@ import 'package:flutter/material.dart';
 import '../../core/theme/meliya_theme.dart';
 import '../../core/widgets/meliya_common.dart';
 
+class OnboardingProgressBar extends StatelessWidget {
+  const OnboardingProgressBar({
+    required this.activeSegment,
+    this.totalSegments = 21,
+    super.key,
+  });
+
+  final int activeSegment;
+  final int totalSegments;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(totalSegments, (i) {
+        final isCompleted = i < activeSegment;
+        final isActive = i == activeSegment;
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1.5),
+            child: Container(
+              height: 4,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                color: isCompleted
+                    ? const Color(0xFF22C55E)
+                    : isActive
+                        ? const Color(0xFF8B5CF6)
+                        : const Color(0xFF262628),
+                boxShadow: isActive
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFF8B5CF6).withValues(alpha: 0.75),
+                          blurRadius: 6,
+                          spreadRadius: 1,
+                        ),
+                      ]
+                    : null,
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
 class OnboardingScaffold extends StatelessWidget {
   const OnboardingScaffold({
     required this.activeSegment,
     required this.title,
     required this.body,
     required this.onContinue,
+    this.totalSegments = 21,
     this.subtitle,
     this.badgeText,
     this.onBack,
@@ -18,6 +65,7 @@ class OnboardingScaffold extends StatelessWidget {
   });
 
   final int activeSegment;
+  final int totalSegments;
   final String title;
   final String? subtitle;
   final String? badgeText;
@@ -34,6 +82,41 @@ class OnboardingScaffold extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
+            // Top Navigation & Segmented Progress Bar matching Stitch
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+              child: Row(
+                children: [
+                  if (onBack != null) ...[
+                    GestureDetector(
+                      onTap: onBack,
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF262626).withValues(alpha: 0.8),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.chevron_left_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  // Dynamic step progress indicator
+                  Expanded(
+                    child: OnboardingProgressBar(
+                      activeSegment: activeSegment,
+                      totalSegments: totalSegments,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             // Title + Subtitle
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 20, 22, 12),

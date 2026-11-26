@@ -22,7 +22,6 @@ enum OnboardingStep {
   vocabC1,
   result,
   personalizedPlan,
-  superiorExperience,
 }
 
 class OnboardingProvider extends ChangeNotifier {

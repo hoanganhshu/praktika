@@ -112,7 +112,12 @@ class _SingleFlashcardScreenState extends State<SingleFlashcardScreen>
   }
 
   // Under-card to show dynamically based on user's drag direction
-  DeckWordCard get _underCard => _dragOffset.dx <= 0 ? _prevCard : _nextCard;
+  DeckWordCard get _underCard {
+    if (_dragOffset.dx.abs() >= _dragOffset.dy.abs()) {
+      return _dragOffset.dx < 0 ? _prevCard : _nextCard;
+    }
+    return _dragOffset.dy <= 0 ? _nextCard : _prevCard;
+  }
 
   Future<void> _playAudio(String word) async {
     setState(() => _isPlayingAudio = true);
@@ -470,7 +475,45 @@ class _SingleFlashcardScreenState extends State<SingleFlashcardScreen>
                             color: Colors.white,
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        if (card.word == widget.word &&
+                            widget.example.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1F1F26),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  widget.example,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                if (widget.exampleTranslation.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    widget.exampleTranslation,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Color(0xFF9CA3AF),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: const [

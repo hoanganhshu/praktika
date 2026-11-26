@@ -121,6 +121,14 @@ class HandwritingViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void undoLastStroke() {
+    if (_state.strokes.isEmpty) return;
+    _state = _state.copyWith(
+      strokes: _state.strokes.sublist(0, _state.strokes.length - 1),
+    );
+    notifyListeners();
+  }
+
   void clearCanvas() {
     _state = _state.copyWith(strokes: const []);
     notifyListeners();

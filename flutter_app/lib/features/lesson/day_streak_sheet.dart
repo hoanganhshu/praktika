@@ -70,37 +70,55 @@ class _DayStreakSheetState extends State<DayStreakSheet> {
                         backgroundColor: const Color(0xFF222228),
                         onTap: () => Navigator.of(context).pop(),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF15293D),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: const Color(0xFF28557A),
-                            width: 1,
+                      GestureDetector(
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: const Color(0xFF18181D),
+                            title: const Text('Đá đóng băng chuỗi'),
+                            content: Text(
+                              'Bạn hiện có ${state.freezesAvailable} viên Đá đóng băng. Khi bạn lỡ quên học 1 ngày, đá sẽ tự động bảo vệ chuỗi ngày học của bạn.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(),
+                                child: const Text('Đã hiểu'),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.diamond_rounded,
-                              size: 18,
-                              color: Color(0xFF38BDF8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF15293D),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: const Color(0xFF28557A),
+                              width: 1,
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${state.freezesAvailable}',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.diamond_rounded,
+                                size: 18,
+                                color: Color(0xFF38BDF8),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Text(
+                                '${state.freezesAvailable}',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -113,7 +131,7 @@ class _DayStreakSheetState extends State<DayStreakSheet> {
                   ),
                   const SizedBox(height: 14),
                   const Text(
-                    'Day streak',
+                    'Chuỗi ngày học',
                     style: TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.w800,
@@ -124,8 +142,9 @@ class _DayStreakSheetState extends State<DayStreakSheet> {
                   const SizedBox(height: 6),
                   Text(
                     state.streakDays > 0
-                        ? 'Keep it up! You are on a ${state.streakDays}-day streak'
-                        : 'Practice today to start your streak',
+                        ? 'Tuyệt vời! Bạn đang giữ chuỗi ${state.streakDays} ngày liên tiếp'
+                        : 'Luyện tập hôm nay để bắt đầu chuỗi của bạn',
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 15,
                       color: MeliyaColors.textSecondary,
@@ -134,66 +153,84 @@ class _DayStreakSheetState extends State<DayStreakSheet> {
                   const SizedBox(height: 24),
                   // Add streak widget promo card
                   if (state.showWidgetBanner) ...[
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF17171D),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: const Color(0xFF272730),
-                          width: 1,
+                    GestureDetector(
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          backgroundColor: const Color(0xFF18181D),
+                          title: const Text('Thêm Widget Sumi'),
+                          content: const Text(
+                            'Nhấn giữ màn hình chính điện thoại -> chọn Widget -> tìm Sumi để ghim bộ đếm chuỗi ngày học.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Đóng'),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFF60A5FA), Color(0xFF818CF8)],
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF17171D),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: const Color(0xFF272730),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xFF60A5FA), Color(0xFF818CF8)],
+                                ),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              borderRadius: BorderRadius.circular(12),
+                              child: const CustomPaint(
+                                painter: _WidgetCloudMascotPainter(),
+                              ),
                             ),
-                            child: const CustomPaint(
-                              painter: _WidgetCloudMascotPainter(),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Add streak widget',
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
+                            const SizedBox(width: 14),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Thêm widget chuỗi ngày',
+                                    style: TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
                                   ),
-                                ),
-                                SizedBox(height: 2),
-                                Text(
-                                  'on your home screen',
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    color: MeliyaColors.textSecondary,
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'lên màn hình chính của bạn',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      color: MeliyaColors.textSecondary,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          IconButton(
-                            onPressed: _viewModel.dismissWidgetBanner,
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: MeliyaColors.textSecondary,
+                            IconButton(
+                              onPressed: _viewModel.dismissWidgetBanner,
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: MeliyaColors.textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -231,13 +268,13 @@ class _DayStreakSheetState extends State<DayStreakSheet> {
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _DayHeader('Su'),
-                      _DayHeader('Mo'),
-                      _DayHeader('Tu'),
-                      _DayHeader('We'),
-                      _DayHeader('Th'),
-                      _DayHeader('Fr'),
-                      _DayHeader('Sa'),
+                      _DayHeader('CN'),
+                      _DayHeader('T2'),
+                      _DayHeader('T3'),
+                      _DayHeader('T4'),
+                      _DayHeader('T5'),
+                      _DayHeader('T6'),
+                      _DayHeader('T7'),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -431,11 +468,8 @@ class _CalendarGrid extends StatelessWidget {
               if (day < 1 || day > total) {
                 return const SizedBox(width: 40, height: 40);
               }
-              final isToday =
-                  state.year == 2026 &&
-                  state.month == 11 &&
-                  day == state.todayDay;
-              final isCompleted = state.completedDays.contains(day);
+              final isToday = state.isToday(day);
+              final isCompleted = state.isCompletedDay(day);
               return GestureDetector(
                 onTap: () => onDayTap(day),
                 child: Container(

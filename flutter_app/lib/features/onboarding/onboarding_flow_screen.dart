@@ -13,7 +13,7 @@ class OnboardingFlowScreen extends StatefulWidget {
     this.onFinishedWithTutor,
     this.initialStepIndex = 0,
     this.initialTargetLanguage = 'zh',
-    this.initialTutor = 'stella',
+    this.initialTutor = 'leo',
     super.key,
   });
 
@@ -48,8 +48,11 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
 
   void _handleContinue() {
     if (_viewModel.isLastStep) {
-      widget.onFinishedWithTutor?.call(_viewModel.state.selectedTutorId);
-      widget.onFinished();
+      if (widget.onFinishedWithTutor != null) {
+        widget.onFinishedWithTutor!(_viewModel.state.selectedTutorId);
+      } else {
+        widget.onFinished();
+      }
     } else {
       _viewModel.nextStep();
     }
@@ -71,7 +74,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           );
         }
 
-        final onBack = _viewModel.canGoBack ? _viewModel.previousStep : null;
+        final canBack = _viewModel.state.stepIndex > widget.initialStepIndex;
+        final onBack = canBack ? _viewModel.previousStep : null;
         if (_viewModel.state.stepIndex <= OnboardingStep.lastStudied.index) {
           return buildOnboardingStepPart1(
             vm: _viewModel,

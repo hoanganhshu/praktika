@@ -9,12 +9,14 @@ class TargetLanguageItem {
     required this.code,
     required this.nativeName,
     required this.vietnameseName,
+    this.available = false,
   });
 
   final String id;
   final String code;
   final String nativeName;
   final String vietnameseName;
+  final bool available;
 }
 
 class LanguageSelectionViewModel extends ChangeNotifier {
@@ -97,6 +99,7 @@ class LanguageSelectionViewModel extends ChangeNotifier {
       code: 'zh',
       nativeName: '中文',
       vietnameseName: 'Tiếng Trung',
+      available: true,
     ),
     TargetLanguageItem(
       id: 'th',
@@ -147,41 +150,41 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
         child: Column(
           children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(24, 22, 24, 8),
+              padding: EdgeInsets.fromLTRB(24, 16, 24, 6),
               child: Column(
                 children: [
                   Text(
                     'Bạn muốn học ngôn ngữ nào?',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 25,
+                      fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                       letterSpacing: -0.4,
                     ),
                   ),
-                  SizedBox(height: 10),
+                  SizedBox(height: 8),
                   Text(
                     'Chọn ngôn ngữ bạn muốn bắt đầu chinh phục ngay hôm nay',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 14.5,
-                      height: 1.4,
+                      fontSize: 14,
+                      height: 1.35,
                       color: MeliyaColors.textSecondary,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
             Expanded(
               child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 3,
-                  mainAxisSpacing: 22,
+                  mainAxisSpacing: 10,
                   crossAxisSpacing: 14,
-                  childAspectRatio: 0.85,
+                  childAspectRatio: 0.78,
                 ),
                 itemCount: LanguageSelectionViewModel.languages.length,
                 itemBuilder: (_, index) {
@@ -192,72 +195,118 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                       value: lang.id,
                       notifier: _viewModel.selectedIdNotifier,
                       builder: (context, selected) => GestureDetector(
-                        onTap: () => _viewModel.select(lang.id),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: selected
-                                        ? Border.all(
-                                            color: MeliyaColors.purple,
-                                            width: 2.5,
-                                          )
-                                        : null,
-                                  ),
-                                  child: CountryFlagWidget(
-                                    code: lang.code,
-                                    width: 60,
-                                    height: 60,
-                                  ),
+                        onTap: () {
+                          if (!lang.available) {
+                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Khóa học ${lang.vietnameseName} sắp ra mắt! Hiện tại bạn có thể trải nghiệm Tiếng Trung.',
                                 ),
-                                if (selected)
-                                  Positioned(
-                                    right: -6,
-                                    top: -6,
-                                    child: Container(
-                                      width: 24,
-                                      height: 24,
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: MeliyaColors.purple,
-                                      ),
-                                      child: const Icon(
-                                        Icons.check_rounded,
-                                        size: 14,
-                                        color: Colors.white,
-                                      ),
+                                duration: const Duration(seconds: 2),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            return;
+                          }
+                          _viewModel.select(lang.id);
+                        },
+                        child: Opacity(
+                          opacity: lang.available ? 1.0 : 0.65,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: selected
+                                          ? Border.all(
+                                              color: MeliyaColors.purple,
+                                              width: 2.5,
+                                            )
+                                          : null,
+                                    ),
+                                    child: CountryFlagWidget(
+                                      code: lang.code,
+                                      width: 60,
+                                      height: 60,
                                     ),
                                   ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              lang.nativeName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                  if (selected)
+                                    Positioned(
+                                      right: -6,
+                                      top: -6,
+                                      child: Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: MeliyaColors.purple,
+                                        ),
+                                        child: const Icon(
+                                          Icons.check_rounded,
+                                          size: 14,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    )
+                                  else if (!lang.available)
+                                    Positioned(
+                                      right: -8,
+                                      bottom: -4,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF1F2937),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: Colors.white24,
+                                            width: 0.8,
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          'Sắp có',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w600,
+                                            color: Colors.white70,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              lang.vietnameseName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: MeliyaColors.textSecondary,
+                              const SizedBox(height: 10),
+                              Text(
+                                lang.nativeName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                lang.vietnameseName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: MeliyaColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

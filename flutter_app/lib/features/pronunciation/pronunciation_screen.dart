@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../core/theme/meliya_theme.dart';
 import '../../core/widgets/meliya_common.dart';
@@ -18,19 +19,37 @@ class PronunciationScreen extends StatefulWidget {
 class _PronunciationScreenState extends State<PronunciationScreen>
     with SingleTickerProviderStateMixin {
   final PronunciationViewModel _viewModel = PronunciationViewModel();
+  final FlutterTts _tts = FlutterTts();
   late final AnimationController _pulseController;
 
   @override
   void initState() {
     super.initState();
+    _tts.setLanguage('zh-CN');
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1100),
     )..repeat(reverse: true);
   }
 
+  Future<void> _speakWord({required bool slow}) async {
+    if (slow) {
+      _viewModel.playSlowAudio();
+    } else {
+      _viewModel.playNormalAudio();
+    }
+    try {
+      await _tts.stop();
+      await _tts.setSpeechRate(slow ? 0.24 : 0.48);
+      await _tts.speak(_viewModel.state.currentWord.word);
+    } catch (_) {
+      // Safe fallback in headless tests
+    }
+  }
+
   @override
   void dispose() {
+    _tts.stop();
     _pulseController.dispose();
     _viewModel.dispose();
     super.dispose();
@@ -72,7 +91,42 @@ class _PronunciationScreenState extends State<PronunciationScreen>
                         ),
                       ),
                       IconButton(
-                        onPressed: () {},
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          backgroundColor: const Color(0xFF18181D),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(20),
+                            ),
+                          ),
+                          builder: (ctx) => Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Lịch sử luyện phát âm',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  state.lastScore != null
+                                      ? '${word.word} (${word.pinyin}): ${state.lastScore!.toStringAsFixed(0)} / 100 điểm'
+                                      : 'Bạn chưa có bản thu âm nào trong phiên này.',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: MeliyaColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                         icon: const Icon(
                           Icons.history_rounded,
                           color: Colors.white,
@@ -177,43 +231,44 @@ class _PronunciationScreenState extends State<PronunciationScreen>
                           ),
                           child: Column(
                             children: [
-                              Stack(
-                                alignment: Alignment.center,
+                              Row(
                                 children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      MeliyaCircleIconButton(
-                                        icon: Icons.chevron_left_rounded,
-                                        size: 36,
-                                        iconSize: 22,
-                                        backgroundColor: const Color(
-                                          0xFF282830,
-                                        ),
-                                        iconColor: const Color(0xFFD1D5DB),
-                                        onTap: _viewModel.previousWord,
-                                      ),
-                                      MeliyaCircleIconButton(
-                                        icon: Icons.chevron_right_rounded,
-                                        size: 36,
-                                        iconSize: 22,
-                                        backgroundColor: const Color(
-                                          0xFF282830,
-                                        ),
-                                        iconColor: const Color(0xFFD1D5DB),
-                                        onTap: _viewModel.nextWord,
-                                      ),
-                                    ],
+                                  MeliyaCircleIconButton(
+                                    icon: Icons.chevron_left_rounded,
+                                    size: 36,
+                                    iconSize: 22,
+                                    backgroundColor: const Color(0xFF282830),
+                                    iconColor: const Color(0xFFD1D5DB),
+                                    onTap: _viewModel.previousWord,
                                   ),
-                                  Text(
-                                    word.word,
-                                    style: const TextStyle(
-                                      fontSize: 54,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                      height: 1.15,
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          word.word,
+                                          maxLines: 1,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontSize: 54,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                      ),
                                     ),
+                                  ),
+                                  MeliyaCircleIconButton(
+                                    icon: Icons.chevron_right_rounded,
+                                    size: 36,
+                                    iconSize: 22,
+                                    backgroundColor: const Color(0xFF282830),
+                                    iconColor: const Color(0xFFD1D5DB),
+                                    onTap: _viewModel.nextWord,
                                   ),
                                 ],
                               ),
@@ -242,7 +297,7 @@ class _PronunciationScreenState extends State<PronunciationScreen>
                                 children: [
                                   _AudioCircleBtn(
                                     active: state.isPlayingNormal,
-                                    onTap: _viewModel.playNormalAudio,
+                                    onTap: () => _speakWord(slow: false),
                                     child: Icon(
                                       Icons.volume_up_rounded,
                                       size: 22,
@@ -254,7 +309,7 @@ class _PronunciationScreenState extends State<PronunciationScreen>
                                   const SizedBox(width: 20),
                                   _AudioCircleBtn(
                                     active: state.isPlayingSlow,
-                                    onTap: _viewModel.playSlowAudio,
+                                    onTap: () => _speakWord(slow: true),
                                     child: SizedBox(
                                       width: 22,
                                       height: 22,
@@ -274,31 +329,34 @@ class _PronunciationScreenState extends State<PronunciationScreen>
                         ),
                         const SizedBox(height: 14),
                         // Community button
-                        Container(
-                          width: double.infinity,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1A1A1F),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.chat_rounded,
-                                size: 18,
-                                color: Color(0xFFD1D5DB),
-                              ),
-                              SizedBox(width: 8),
-                              Text(
-                                'Xem người khác phát âm',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
+                        GestureDetector(
+                          onTap: () => _speakWord(slow: false),
+                          child: Container(
+                            width: double.infinity,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1A1A1F),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.chat_rounded,
+                                  size: 18,
+                                  color: Color(0xFFD1D5DB),
                                 ),
-                              ),
-                            ],
+                                SizedBox(width: 8),
+                                Text(
+                                  'Xem người khác phát âm',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -312,7 +370,23 @@ class _PronunciationScreenState extends State<PronunciationScreen>
                                 const SizedBox(width: 10),
                             itemBuilder: (_, index) {
                               final learner = state.learners[index];
-                              return _CommunityLearnerCard(learner: learner);
+                              return _CommunityLearnerCard(
+                                learner: learner,
+                                isTopRank: index == 0,
+                                onTap: () {
+                                  _speakWord(slow: false);
+                                  ScaffoldMessenger.of(context)
+                                      .hideCurrentSnackBar();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Đang nghe mẫu phát âm của ${learner.name} (${learner.score})',
+                                      ),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                },
+                              );
                             },
                           ),
                         ),
@@ -443,47 +517,57 @@ class _AudioCircleBtn extends StatelessWidget {
 }
 
 class _CommunityLearnerCard extends StatelessWidget {
-  const _CommunityLearnerCard({required this.learner});
+  const _CommunityLearnerCard({
+    required this.learner,
+    required this.isTopRank,
+    required this.onTap,
+  });
+
   final CommunityLearner learner;
+  final bool isTopRank;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 168,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1F),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: learner.isGoldAvatar
-                    ? const Color(0xFFFDE047)
-                    : const Color(0xFF1F2430),
-                child: learner.isGoldAvatar
-                    ? const Icon(
-                        Icons.person,
-                        color: Color(0xFFD97706),
-                        size: 22,
-                      )
-                    : const SizedBox(
-                        width: 28,
-                        height: 28,
-                        child: CustomPaint(painter: _MiniPandaAvatarPainter()),
-                      ),
-              ),
-              const Positioned(
-                left: -4,
-                top: -5,
-                child: Text('👑', style: TextStyle(fontSize: 12)),
-              ),
-            ],
-          ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 168,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A1A1F),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: learner.isGoldAvatar
+                      ? const Color(0xFFFDE047)
+                      : const Color(0xFF1F2430),
+                  child: learner.isGoldAvatar
+                      ? const Icon(
+                          Icons.person,
+                          color: Color(0xFFD97706),
+                          size: 22,
+                        )
+                      : const SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CustomPaint(painter: _MiniPandaAvatarPainter()),
+                        ),
+                ),
+                if (isTopRank)
+                  const Positioned(
+                    left: -4,
+                    top: -5,
+                    child: Text('👑', style: TextStyle(fontSize: 12)),
+                  ),
+              ],
+            ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -516,6 +600,7 @@ class _CommunityLearnerCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }

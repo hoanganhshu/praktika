@@ -39,6 +39,8 @@ class FlashcardQuizUiState {
     this.isChecked = false,
     this.isCorrect,
     this.feedbackMessage,
+    this.correctCount = 0,
+    this.isCompleted = false,
   });
 
   final int questionIndex;
@@ -48,6 +50,8 @@ class FlashcardQuizUiState {
   final bool isChecked;
   final bool? isCorrect;
   final String? feedbackMessage;
+  final int correctCount;
+  final bool isCompleted;
 
   static const defaultQuestion1 = QuizQuestion(
     id: 'q1',
@@ -127,6 +131,8 @@ class FlashcardQuizUiState {
     bool? isCorrect,
     bool clearResult = false,
     String? feedbackMessage,
+    int? correctCount,
+    bool? isCompleted,
   }) => FlashcardQuizUiState(
     questionIndex: questionIndex ?? this.questionIndex,
     progress: progress ?? this.progress,
@@ -139,6 +145,8 @@ class FlashcardQuizUiState {
     feedbackMessage: clearResult
         ? null
         : (feedbackMessage ?? this.feedbackMessage),
+    correctCount: correctCount ?? this.correctCount,
+    isCompleted: isCompleted ?? this.isCompleted,
   );
 }
 
@@ -147,7 +155,7 @@ class FlashcardQuizViewModel extends ChangeNotifier {
   FlashcardQuizUiState get state => _state;
 
   void selectOption(String optionId) {
-    if (_state.isChecked) return;
+    if (_state.isChecked || _state.isCompleted) return;
     _state = _state.copyWith(selectedOptionId: optionId);
     notifyListeners();
   }
@@ -163,6 +171,7 @@ class FlashcardQuizViewModel extends ChangeNotifier {
     _state = _state.copyWith(
       isChecked: true,
       isCorrect: ok,
+      correctCount: ok ? _state.correctCount + 1 : _state.correctCount,
       feedbackMessage: ok
           ? 'Chính xác! ${_state.question.targetWord} có nghĩa là "$meaning"'
           : 'Chưa đúng. ${_state.question.targetWord} có nghĩa là "$meaning"',
@@ -171,10 +180,15 @@ class FlashcardQuizViewModel extends ChangeNotifier {
   }
 
   void nextQuestion() {
-    final nextIdx =
-        (_state.questionIndex + 1) % FlashcardQuizUiState.allQuestions.length;
+    final total = FlashcardQuizUiState.allQuestions.length;
+    if (_state.questionIndex + 1 >= total) {
+      _state = _state.copyWith(progress: 1.0, isCompleted: true);
+      notifyListeners();
+      return;
+    }
+    final nextIdx = _state.questionIndex + 1;
     final nextQ = FlashcardQuizUiState.allQuestions[nextIdx];
-    final nextProgress = nextIdx == 0 ? 0.24 : 0.64;
+    final nextProgress = (nextIdx + 1) / total;
     _state = _state.copyWith(
       questionIndex: nextIdx,
       progress: nextProgress,
@@ -183,6 +197,11 @@ class FlashcardQuizViewModel extends ChangeNotifier {
       isChecked: false,
       clearResult: true,
     );
+    notifyListeners();
+  }
+
+  void restart() {
+    _state = const FlashcardQuizUiState();
     notifyListeners();
   }
 }

@@ -44,7 +44,19 @@ class _LessonRoadmapScreenState extends State<LessonRoadmapScreen> {
 
   void _openNodeActivity(RoadmapNode node) {
     _viewModel.selectNode(node.id);
-    if (node.state == LessonNodeState.locked) return;
+    if (node.state == LessonNodeState.locked) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Chặng "${node.title}" đang khóa. Hãy hoàn thành chặng trước để mở khóa!',
+          ),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AvatarTutorScreen(
@@ -260,21 +272,28 @@ class _LessonRoadmapScreenState extends State<LessonRoadmapScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 8,
+                        GestureDetector(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AdjustPlanScreen(),
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1D1D23),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            state.sectionPill,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFFB4B4BE),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1D1D23),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              state.sectionPill,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFFB4B4BE),
+                              ),
                             ),
                           ),
                         ),
@@ -470,14 +489,14 @@ class _WindingRoadmapCanvas extends StatelessWidget {
   final List<RoadmapNode> nodes;
   final ValueChanged<RoadmapNode> onNodeTap;
 
-  static const double _rowHeight = 144;
+  static const double _rowHeight = 156;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final totalHeight = nodes.length * _rowHeight;
+        final totalHeight = nodes.length * _rowHeight + 16;
         final centers = <Offset>[];
         for (var i = 0; i < nodes.length; i++) {
           final cx = width / 2 + nodes[i].xOffsetFactor * (width * 0.44);
@@ -495,14 +514,46 @@ class _WindingRoadmapCanvas extends StatelessWidget {
               Positioned.fill(
                 child: CustomPaint(painter: _DashedPathPainter(centers)),
               ),
-              // Nodes
+              // Nodes + Titles
               for (var i = 0; i < nodes.length; i++)
                 Positioned(
-                  left: centers[i].dx - 48,
+                  left: (centers[i].dx - 70).clamp(4.0, width - 144.0),
                   top: centers[i].dy - 48,
-                  child: _RoadmapNodeButton(
-                    node: nodes[i],
-                    onTap: () => onNodeTap(nodes[i]),
+                  width: 140,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _RoadmapNodeButton(
+                        node: nodes[i],
+                        onTap: () => onNodeTap(nodes[i]),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          nodes[i].title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: nodes[i].state == LessonNodeState.active
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: nodes[i].state == LessonNodeState.locked
+                                ? MeliyaColors.textMuted
+                                : Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],

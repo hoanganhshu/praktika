@@ -83,18 +83,32 @@ object LeoGpuRuntimePool {
     ) {
         val appContext = context.applicationContext
         scope.launch {
-            runCatching {
-                withContext(dispatcherFor(accelerator)) {
-                    val runtime = runtime(appContext, profile, accelerator, modelPath)
-                    val image = FloatArray(3 * profile.imageSize * profile.imageSize)
-                    val audio = FloatArray(LeoAvatarContract.AUDIO_CONTEXT_FRAMES * LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
-                    // First invocation compiles/allocates delegate resources.
-                    runtime.renderCrop(image, audio)
-                    runtime.renderCrop(image, audio)
-                }
-                Log.i(TAG, "Prewarmed downloaded ${profile.imageSize}px/$accelerator model")
-            }.onFailure { Log.w(TAG, "Downloaded model prewarm failed", it) }
+            runCatching { prewarmDownloadedAwait(appContext, accelerator, profile, modelPath) }
+                .onFailure { Log.w(TAG, "Downloaded model prewarm failed", it) }
         }
+    }
+
+    /**
+     * Finishes delegate compilation before the first utterance is submitted.
+     * The previous fire-and-forget prewarm shared the GPU executor with the
+     * opening render, so the first greeting could sit behind those warm-up
+     * inferences even though later messages were immediate.
+     */
+    suspend fun prewarmDownloadedAwait(
+        context: Context,
+        accelerator: LeoLipSyncRuntime.Accelerator,
+        profile: LeoAvatarContract.ModelProfile,
+        modelPath: String,
+    ) {
+        withContext(dispatcherFor(accelerator)) {
+            val runtime = runtime(context.applicationContext, profile, accelerator, modelPath)
+            val image = FloatArray(3 * profile.imageSize * profile.imageSize)
+            val audio = FloatArray(LeoAvatarContract.AUDIO_CONTEXT_FRAMES * LeoAvatarContract.AUDIO_EMBEDDING_SIZE)
+            // First invocation compiles/allocates delegate resources.
+            runtime.renderCrop(image, audio)
+            runtime.renderCrop(image, audio)
+        }
+        Log.i(TAG, "Prewarmed downloaded ${profile.imageSize}px/$accelerator model")
     }
 
     suspend fun selectedConfiguration(

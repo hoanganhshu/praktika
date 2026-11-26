@@ -14,18 +14,20 @@ import com.nanova.language.meliya.avatar.LeoLipSyncRuntime
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.FileOutputStream
+import android.os.Build
 import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private companion object {
-        // One second of full 1248x704 frames is already ~84 MB.  Praktika's
-        // audio jitter buffer is two seconds, but retaining 48 ARGB frames in
-        // The reference player never pre-renders an utterance. It admits at
-        // most two frames to the live pipeline, then drops work that cannot
-        // keep up with the video clock.
+        // Two frames are enough to start AudioTrack reliably with the live
+        // full-frame source.  Larger prerolls retain captured TextureView
+        // frames and can stall before the Flutter event receives bufferReady.
+        // Second-turn quality is protected by the fixed render cadence below.
         const val PRIME_FRAME_COUNT = 2
         const val LIP_FPS = 24
     }
@@ -33,6 +35,16 @@ class MainActivity : FlutterActivity() {
     private val renderStops = ConcurrentHashMap<Int, AtomicBoolean>()
     private val renderPlaybackStarts = ConcurrentHashMap<Int, AtomicLong>()
     private val nativeFrameBuffers = ConcurrentHashMap<Int, ConcurrentHashMap<Int, android.graphics.Bitmap>>()
+    // Renderer instances are retained for the lifetime of this Activity. They
+    // hold avatar metadata and session tuning, while LeoGpuRuntimePool keeps
+    // the actual LiteRT model and delegate alive on the accelerator thread.
+    private val avatarRenderers = ConcurrentHashMap<String, LeoLipSyncClipRenderer>()
+    // One long-lived render lane mirrors LiteAvatar's engine scope.  Starting
+    // a Thread per reply let an old worker overlap a newer reply during its
+    // final capture/inference pass, competing for the TFLite GPU delegate.
+    private val renderExecutor: ExecutorService = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "SumiLipSyncEngine").apply { isDaemon = true }
+    }
     @Volatile private var nativeAvatarSurface: NativeAvatarSurface? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -51,6 +63,10 @@ class MainActivity : FlutterActivity() {
             })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sumi/avatar_runtime")
             .setMethodCallHandler { call, result ->
+                if (call.method == "isEmulator") {
+                    result.success(isRunningOnEmulator())
+                    return@setMethodCallHandler
+                }
                 if (call.method == "prepareBundledModels") {
                     val avatarKey = call.argument<String>("avatarKey") ?: "leo"
                     Thread {
@@ -62,12 +78,17 @@ class MainActivity : FlutterActivity() {
                 }
                 if (call.method == "stopLipSync") {
                     val requestId = call.argument<Number>("requestId")?.toInt() ?: 0
+                    val preserveVisual = call.argument<Boolean>("preserveVisual") ?: false
                     renderStops[requestId]?.set(true)
                     renderPlaybackStarts.remove(requestId)
                     nativeFrameBuffers.remove(requestId)?.values?.forEach { bitmap ->
                         if (!bitmap.isRecycled) bitmap.recycle()
                     }
-                    nativeAvatarSurface?.clearProcessedFrames()
+                    if (preserveVisual) {
+                        nativeAvatarSurface?.stopSpeechKeepingPresentedFrame()
+                    } else {
+                        nativeAvatarSurface?.clearProcessedFrames()
+                    }
                     result.success(null)
                     return@setMethodCallHandler
                 }
@@ -133,7 +154,7 @@ class MainActivity : FlutterActivity() {
                         result.error("bad_model", "The selected downloaded model is required", null)
                         return@setMethodCallHandler
                     }
-                    Thread {
+                    renderExecutor.execute {
                         runCatching {
                             runBlocking {
                                 val baseProfile = AvatarCatalog.require(avatarKey).modelProfiles
@@ -153,16 +174,20 @@ class MainActivity : FlutterActivity() {
                                 nativeFrameBuffers[requestId] = frameBuffer
                                 renderPlaybackStarts[requestId] = playbackStartedAt
                                 renderStops[requestId] = stopRequested
-                                val clip = LeoLipSyncClipRenderer(
-                                    applicationContext,
-                                    avatarKey,
-                                ).prepareFullFrames(
+                                val renderer = avatarRenderers.getOrPut(avatarKey) {
+                                    LeoLipSyncClipRenderer(applicationContext, avatarKey)
+                                }
+                                val clip = renderer.prepareFullFrames(
                                     audioUrl = File(audioPath).toURI().toString(),
                                     inputMode = LeoLipSyncClipRenderer.FullFrameInputMode.PRAKTIKA_FRAME,
                                     accelerator = accelerator,
                                     modelProfile = baseProfile,
                                     downloadedModelPath = modelPath,
-                                    modelFrameSkip = frameSkip,
+                                    // Fixed PCM is used while the backend is offline. Render
+                                    // every 128px frame in this deterministic test route; an
+                                    // adaptive skip can persist from the first utterance and
+                                    // makes the second one visibly less smooth.
+                                    modelFrameSkip = 1,
                                     persistFrames = false,
                                     // Allow two frames before audio starts. Once audio is
                                     // running, follow its native start epoch and stay only
@@ -183,40 +208,38 @@ class MainActivity : FlutterActivity() {
                                         nativeAvatarSurface?.captureDisplayedFrame()
                                     },
                                     onBitmapReady = { index, total, durationMs, bitmap ->
-                                        // LiteAvatar returns the complete composited source frame,
-                                        // then overlays it at the video aspect ratio.  Do not paint a
-                                        // standalone face crop: it exposes a visible rectangle.
-                                        // The reference MediaCodec player delivers the completed
-                                        // full frame directly on its video PTS. The decoder has
-                                        // already bounded in-flight work to two frames, so this
-                                        // cannot flood the UI with stale bitmaps.
-                                        if (playbackStartedAt.get() == 0L) {
-                                            frameBuffer.put(index, bitmap)?.let { old ->
-                                                if (!old.isRecycled) old.recycle()
-                                            }
+                                        // Cancellation is cooperative: the previous
+                                        // inference call may finish after Flutter has
+                                        // already started a replacement turn. Do not let
+                                        // that trailing full-frame bitmap survive in its
+                                        // captured lambda until GC runs.
+                                        if (stopRequested.get()) {
+                                            if (!bitmap.isRecycled) bitmap.recycle()
                                         } else {
-                                            // A live renderer must present only its newest
-                                            // completed frame. Scheduling every completion
-                                            // creates a stale postDelayed queue and mouth lag.
-                                            nativeAvatarSurface?.showLatestProcessedFrame(
-                                                index,
-                                                bitmap,
-                                            )
-                                        }
-                                        val requiredBuffer = minOf(PRIME_FRAME_COUNT, total)
-                                        // MediaCodec is allowed to drop stale source frames when
-                                        // inference is busy. Count completed presentation frames,
-                                        // not their possibly sparse source indices.
-                                        if (frameBuffer.size >= requiredBuffer &&
-                                            bufferReady.compareAndSet(false, true)
-                                        ) {
-                                            runOnUiThread {
-                                                frameSink?.success(mapOf(
-                                                    "requestId" to requestId,
-                                                    "bufferReady" to true,
-                                                    "total" to total,
-                                                    "durationMs" to durationMs,
-                                                ))
+                                            if (playbackStartedAt.get() == 0L) {
+                                                frameBuffer.put(index, bitmap)?.let { old ->
+                                                    if (!old.isRecycled) old.recycle()
+                                                }
+                                            } else {
+                                                nativeAvatarSurface?.showLatestProcessedFrame(
+                                                    index, bitmap,
+                                                )
+                                            }
+                                            val requiredBuffer = minOf(PRIME_FRAME_COUNT, total)
+                                            // MediaCodec is allowed to drop stale source frames when
+                                            // inference is busy. Count completed presentation frames,
+                                            // not their possibly sparse source indices.
+                                            if (frameBuffer.size >= requiredBuffer &&
+                                                bufferReady.compareAndSet(false, true)
+                                            ) {
+                                                runOnUiThread {
+                                                    frameSink?.success(mapOf(
+                                                        "requestId" to requestId,
+                                                        "bufferReady" to true,
+                                                        "total" to total,
+                                                        "durationMs" to durationMs,
+                                                    ))
+                                                }
                                             }
                                         }
                                     },
@@ -246,7 +269,7 @@ class MainActivity : FlutterActivity() {
                                 result.error("render_failed", error.message, null)
                             }
                         }
-                    }.start()
+                    }
                     return@setMethodCallHandler
                 }
                 if (call.method != "selectDownloadedModel") {
@@ -265,6 +288,12 @@ class MainActivity : FlutterActivity() {
                         .onFailure { result.error("model_profile_failed", it.message, null) }
                 }.start()
             }
+    }
+
+    override fun onDestroy() {
+        renderStops.values.forEach { it.set(true) }
+        renderExecutor.shutdownNow()
+        super.onDestroy()
     }
 
 
@@ -307,19 +336,70 @@ class MainActivity : FlutterActivity() {
                 "frameSkip" to 1,
             )
         }
-        // Mirror LiteAvatar's prewarm lifecycle.  Chat stays responsive while
-        // the model is made ready in the background; it does not delay UI.
+        // Finish prewarming before Flutter starts the automatic greeting.
+        // Background prewarm and the opening render share the same GPU lane,
+        // therefore allowing them to overlap makes the first spoken sentence
+        // noticeably slower than later replies.
         val preferred = models.first { it["resolution"] == 128 }
         val profile = AvatarCatalog.require(avatarKey).modelProfiles
             .firstOrNull { it.imageSize == 128 }
             ?: AvatarCatalog.require(avatarKey).modelProfiles.first()
-        LeoGpuRuntimePool.prewarmDownloaded(
-            applicationContext,
-            LeoLipSyncRuntime.Accelerator.GPU_STREAMING,
-            profile,
-            preferred.getValue("modelPath") as String,
-        )
+        runBlocking {
+            LeoGpuRuntimePool.prewarmDownloadedAwait(
+                applicationContext,
+                LeoLipSyncRuntime.Accelerator.GPU_STREAMING,
+                profile,
+                preferred.getValue("modelPath") as String,
+            )
+        }
         return models
     }
 
+    private fun isRunningOnEmulator(): Boolean {
+        val fingerprint = Build.FINGERPRINT.lowercase()
+        val model = Build.MODEL.lowercase()
+        val manufacturer = Build.MANUFACTURER.lowercase()
+        val brand = Build.BRAND.lowercase()
+        val device = Build.DEVICE.lowercase()
+        val product = Build.PRODUCT.lowercase()
+        val hardware = Build.HARDWARE.lowercase()
+        val abis = Build.SUPPORTED_ABIS ?: emptyArray()
+
+        if (fingerprint.startsWith("generic") ||
+            fingerprint.startsWith("unknown") ||
+            fingerprint.contains("vbox") ||
+            fingerprint.contains("test-keys") ||
+            model.contains("google_sdk") ||
+            model.contains("emulator") ||
+            model.contains("android sdk built for") ||
+            model.contains("ldplayer") ||
+            manufacturer.contains("genymotion") ||
+            manufacturer.contains("ldplayer") ||
+            manufacturer.contains("nox") ||
+            manufacturer.contains("bluestacks") ||
+            (brand.startsWith("generic") && device.startsWith("generic")) ||
+            product.contains("sdk") ||
+            product.contains("emulator") ||
+            product.contains("simulator") ||
+            product.contains("vbox86p") ||
+            hardware.contains("goldfish") ||
+            hardware.contains("ranchu") ||
+            hardware.contains("vbox86") ||
+            hardware.contains("nox")
+        ) {
+            return true
+        }
+
+        if (abis.any { it.equals("x86", ignoreCase = true) || it.equals("x86_64", ignoreCase = true) }) {
+            return true
+        }
+
+        val qemuFiles = listOf(
+            "/dev/qemu_pipe",
+            "/dev/goldfish_pipe",
+            "/system/lib/libc_malloc_debug_qemu.so",
+            "/sys/qemu_trace",
+        )
+        return qemuFiles.any { File(it).exists() }
+    }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/meliya_theme.dart';
@@ -59,7 +60,7 @@ class PremiumUiState {
     PremiumPlanOption(
       id: 'quarterly',
       duration: '3 tháng',
-      discountBadge: 'TIẾT KIỆM 50%',
+      discountBadge: 'TIẾT KIỆM 30%',
       originalTotal: '1.263.999 đ',
       discountedTotal: '631.999 đ',
       originalDaily: '14.044 đ',
@@ -93,9 +94,27 @@ class PremiumScreen extends StatefulWidget {
 
 class _PremiumScreenState extends State<PremiumScreen> {
   final PremiumViewModel _viewModel = PremiumViewModel();
+  Timer? _countdownTimer;
+  int _remainingSeconds = 9 * 60 + 25;
+
+  @override
+  void initState() {
+    super.initState();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || _remainingSeconds <= 0) return;
+      setState(() => _remainingSeconds--);
+    });
+  }
+
+  String get _formattedCountdown {
+    final m = (_remainingSeconds ~/ 60).toString();
+    final s = (_remainingSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _viewModel.dispose();
     super.dispose();
   }
@@ -145,7 +164,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                               ),
                             ),
                             Text(
-                              state.countdownText,
+                              _formattedCountdown,
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,

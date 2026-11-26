@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../core/theme/meliya_theme.dart';
 import '../../core/widgets/meliya_common.dart';
@@ -17,10 +18,29 @@ class HandwritingScreen extends StatefulWidget {
 
 class _HandwritingScreenState extends State<HandwritingScreen> {
   final HandwritingViewModel _viewModel = HandwritingViewModel();
+  final FlutterTts _tts = FlutterTts();
   List<Offset> _activeStroke = const [];
 
   @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('zh-CN');
+    _tts.setSpeechRate(0.45);
+  }
+
+  Future<void> _speakCurrentChar() async {
+    _viewModel.playAudio();
+    try {
+      await _tts.stop();
+      await _tts.speak(_viewModel.state.selected.char);
+    } catch (_) {
+      // Fallback safely on headless test runners without native TTS
+    }
+  }
+
+  @override
   void dispose() {
+    _tts.stop();
     _viewModel.dispose();
     super.dispose();
   }
@@ -59,7 +79,72 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                         ),
                       ),
                       IconButton(
-                        onPressed: () {},
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          backgroundColor: const Color(0xFF18181D),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(20),
+                            ),
+                          ),
+                          builder: (ctx) => Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Chữ: ${state.selected.char} (${state.selected.pinyin})',
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Nghĩa: ${state.selected.meaning}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: MeliyaColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                    Icons.undo_rounded,
+                                    color: Colors.white,
+                                  ),
+                                  title: const Text(
+                                    'Hoàn tác nét vừa vẽ',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                                  onTap: () {
+                                    _viewModel.undoLastStroke();
+                                    Navigator.of(ctx).pop();
+                                  },
+                                ),
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: Colors.redAccent,
+                                  ),
+                                  title: const Text(
+                                    'Xóa toàn bộ bảng viết',
+                                    style: TextStyle(color: Colors.redAccent),
+                                  ),
+                                  onTap: () {
+                                    setState(() => _activeStroke = const []);
+                                    _viewModel.clearCanvas();
+                                    Navigator.of(ctx).pop();
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                         icon: const Icon(
                           Icons.tune_rounded,
                           size: 22,
@@ -89,18 +174,18 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                '[${state.selected.pinyin}]',
+                                '[${state.selected.pinyin}] · ${state.selected.meaning}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 14.5,
                                   color: MeliyaColors.textSecondary,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 2),
                             IconButton(
-                              onPressed: _viewModel.playAudio,
+                              onPressed: _speakCurrentChar,
                               constraints: const BoxConstraints(
                                 minWidth: 32,
                                 minHeight: 32,
@@ -209,7 +294,8 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                                           painter: _MiZiGeGridPainter(),
                                         ),
                                         // Watermark Hanzi Guide
-                                        if (state.showStrokeGuide)
+                                        if (state.showStrokeGuide &&
+                                            !state.isFreeWriteEnabled)
                                           Center(
                                             child: Text(
                                               state.selected.char,
@@ -303,6 +389,17 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                               ),
                               const SizedBox(width: 26),
                               MeliyaCircleIconButton(
+                                icon: Icons.undo_rounded,
+                                size: 46,
+                                iconSize: 21,
+                                backgroundColor: const Color(0xFF242429),
+                                iconColor: state.strokes.isNotEmpty
+                                    ? const Color(0xFFE5E7EB)
+                                    : MeliyaColors.textMuted,
+                                onTap: _viewModel.undoLastStroke,
+                              ),
+                              const SizedBox(width: 18),
+                              MeliyaCircleIconButton(
                                 icon: state.showStrokeGuide
                                     ? Icons.visibility_rounded
                                     : Icons.visibility_off_rounded,
@@ -328,7 +425,17 @@ class _HandwritingScreenState extends State<HandwritingScreen> {
                     children: [
                       SizedBox(
                         height: 46,
-                        child: ListView.separated(
+                        child: state.filteredCharacters.isEmpty
+                            ? const Center(
+                                child: Text(
+                                  'Không tìm thấy chữ phù hợp',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: MeliyaColors.textSecondary,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: state.filteredCharacters.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 10),

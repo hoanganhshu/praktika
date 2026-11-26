@@ -81,7 +81,42 @@ class _VocabularyDeckScreenState extends State<VocabularyDeckScreen> {
                             size: 42,
                             iconSize: 22,
                             backgroundColor: const Color(0xFF1A1A20),
-                            onTap: () {},
+                            onTap: () => showModalBottomSheet<void>(
+                              context: context,
+                              backgroundColor: const Color(0xFF18181D),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(20),
+                                ),
+                              ),
+                              builder: (ctx) => Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  16,
+                                  20,
+                                  28,
+                                ),
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(
+                                    state.isAddedToCollections
+                                        ? Icons.bookmark_remove_rounded
+                                        : Icons.bookmark_add_rounded,
+                                    color: Colors.white,
+                                  ),
+                                  title: Text(
+                                    state.isAddedToCollections
+                                        ? 'Xóa khỏi bộ sưu tập'
+                                        : 'Thêm vào bộ sưu tập',
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                  onTap: () {
+                                    _viewModel.toggleCollection();
+                                    Navigator.of(ctx).pop();
+                                  },
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -103,7 +138,7 @@ class _VocabularyDeckScreenState extends State<VocabularyDeckScreen> {
                                   icon: Icons.filter_none_rounded,
                                   iconColor: const Color(0xFF9CA3AF),
                                   count: '${state.notStudied}',
-                                  label: 'Not studied',
+                                  label: 'Chưa học',
                                 ),
                               ),
                               const VerticalDivider(
@@ -117,7 +152,7 @@ class _VocabularyDeckScreenState extends State<VocabularyDeckScreen> {
                                   icon: Icons.access_time_filled_rounded,
                                   iconColor: MeliyaColors.amber,
                                   count: '${state.learning}',
-                                  label: 'Learning',
+                                  label: 'Đang học',
                                 ),
                               ),
                               const VerticalDivider(
@@ -131,7 +166,7 @@ class _VocabularyDeckScreenState extends State<VocabularyDeckScreen> {
                                   icon: Icons.school_rounded,
                                   iconColor: MeliyaColors.green,
                                   count: '${state.mastered}',
-                                  label: 'Mastered',
+                                  label: 'Đã nhớ',
                                 ),
                               ),
                             ],
@@ -206,8 +241,8 @@ class _VocabularyDeckScreenState extends State<VocabularyDeckScreen> {
                             Flexible(
                               child: Text(
                                 state.isAddedToCollections
-                                    ? 'Added to my collections'
-                                    : 'Add to my collections',
+                                    ? 'Đã thêm vào bộ sưu tập'
+                                    : 'Thêm vào bộ sưu tập',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

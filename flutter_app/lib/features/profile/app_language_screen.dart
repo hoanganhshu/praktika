@@ -150,12 +150,16 @@ class _AppLanguageScreenState extends State<AppLanguageScreen> {
                                 borderRadius: 7,
                               ),
                               const SizedBox(width: 16),
-                              Text(
-                                lang.name,
-                                style: const TextStyle(
-                                  fontSize: 16.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                              Expanded(
+                                child: Text(
+                                  lang.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ],

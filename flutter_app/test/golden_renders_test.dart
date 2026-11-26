@@ -7,6 +7,7 @@ import 'package:meliya_flutter/features/handwriting/handwriting_screen.dart';
 import 'package:meliya_flutter/features/home/home_shell.dart';
 import 'package:meliya_flutter/features/lesson/adjust_plan_screen.dart';
 import 'package:meliya_flutter/features/lesson/day_streak_sheet.dart';
+import 'package:meliya_flutter/features/onboarding/onboarding_flow_screen.dart';
 import 'package:meliya_flutter/features/practice/practice_screen.dart';
 import 'package:meliya_flutter/features/profile/profile_screen.dart';
 import 'package:meliya_flutter/features/profile/settings_screen.dart';
@@ -122,6 +123,33 @@ void main() {
     t,
     'tutor_selection',
     TutorSelectionScreen(initialTutor: 'leo', onContinue: (_) {}),
+  ));
+
+  testWidgets('render onboarding_tutor_selection', (t) => _renderGolden(
+    t,
+    'onboarding_tutor_selection',
+    OnboardingFlowScreen(
+      initialStepIndex: OnboardingStep.tutorSelection.index,
+      onFinished: () {},
+    ),
+  ));
+
+  testWidgets('render onboarding_building_experience', (t) => _renderGolden(
+    t,
+    'onboarding_building_experience',
+    OnboardingFlowScreen(
+      initialStepIndex: OnboardingStep.buildingExperience.index,
+      onFinished: () {},
+    ),
+  ));
+
+  testWidgets('render onboarding_age', (t) => _renderGolden(
+    t,
+    'onboarding_age',
+    OnboardingFlowScreen(
+      initialStepIndex: OnboardingStep.age.index,
+      onFinished: () {},
+    ),
   ));
 
   testWidgets('render lesson_roadmap', (t) => _renderGolden(

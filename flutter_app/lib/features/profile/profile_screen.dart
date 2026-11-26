@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/meliya_theme.dart';
 import '../../core/widgets/meliya_common.dart';
-import '../lesson/adjust_plan_screen.dart';
 import '../lesson/day_streak_sheet.dart';
 import '../tutors/tutor_selection_view_model.dart';
+import 'completed_lessons_screen.dart';
 import 'profile_view_model.dart';
 import 'settings_screen.dart';
 
@@ -116,6 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 'Đường nét',
@@ -125,10 +127,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   color: Colors.white,
                                 ),
                               ),
-                              SizedBox(width: 8),
                               Icon(
-                                Icons.edit_outlined,
-                                size: 16,
+                                Icons.chevron_right_rounded,
+                                size: 20,
                                 color: MeliyaColors.textSecondary,
                               ),
                             ],
@@ -354,76 +355,92 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Share Card ("Chia sẻ Praktika" + "Mời bạn bè")
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF141419),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: const Color(0xFF23232C),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const MeliyaAvatarFace(size: 46, showHeart: true),
-                        const SizedBox(width: 14),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Chia sẻ Sumi',
-                                style: TextStyle(
-                                  fontSize: 16.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                'Học cùng nhau',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: MeliyaColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
+                  // Share Card ("Chia sẻ Sumi" + "Mời bạn bè")
+                  GestureDetector(
+                    onTap: () {
+                      Clipboard.setData(
+                        const ClipboardData(
+                          text: 'https://sumi.app/invite/myname',
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 11,
+                      );
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Đã sao chép liên kết mời bạn bè học cùng Sumi!',
                           ),
-                          decoration: BoxDecoration(
-                            color: MeliyaColors.purple,
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          child: const Text(
-                            'Mời bạn bè',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF141419),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: const Color(0xFF23232C),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const MeliyaAvatarFace(size: 46, showHeart: true),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Chia sẻ Sumi',
+                                  style: TextStyle(
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(height: 3),
+                                Text(
+                                  'Học cùng nhau',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: MeliyaColors.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 11,
+                            ),
+                            decoration: BoxDecoration(
+                              color: MeliyaColors.purple,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: const Text(
+                              'Mời bạn bè',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
                   // Completed Sessions Card ("Buổi học đã hoàn thành 2 >")
                   GestureDetector(
-                    // This card opens the course/topic overview, not the
-                    // lesson-node journey screen.
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => const AdjustPlanScreen(),
+                        builder: (_) => const CompletedLessonsScreen(),
                       ),
                     ),
                     child: Container(

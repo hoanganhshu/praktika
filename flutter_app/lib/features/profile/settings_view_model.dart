@@ -7,7 +7,7 @@ class SettingsUiState {
     this.nativeLanguage = 'Vietnamese',
     this.appLanguage = 'English',
     this.tutorName = 'Leo',
-    this.planSummary = 'English · A2',
+    this.planSummary = 'Tiếng Trung · HSK 1',
     this.streakReminder = true,
     this.dailyReminder = true,
     this.smartReminder = false,
@@ -28,6 +28,8 @@ class SettingsUiState {
   final String userId;
 
   SettingsUiState copyWith({
+    String? name,
+    String? email,
     String? nativeLanguage,
     String? appLanguage,
     bool? streakReminder,
@@ -35,8 +37,8 @@ class SettingsUiState {
     bool? smartReminder,
     bool? wordOfDayReminder,
   }) => SettingsUiState(
-    name: name,
-    email: email,
+    name: name ?? this.name,
+    email: email ?? this.email,
     nativeLanguage: nativeLanguage ?? this.nativeLanguage,
     appLanguage: appLanguage ?? this.appLanguage,
     tutorName: tutorName,
@@ -55,6 +57,18 @@ class SettingsViewModel extends ChangeNotifier {
 
   SettingsUiState _state;
   SettingsUiState get state => _state;
+
+  void setName(String name) {
+    if (name.trim().isEmpty) return;
+    _state = _state.copyWith(name: name.trim());
+    notifyListeners();
+  }
+
+  void setEmail(String email) {
+    if (email.trim().isEmpty) return;
+    _state = _state.copyWith(email: email.trim());
+    notifyListeners();
+  }
 
   void setNativeLanguage(String lang) {
     _state = _state.copyWith(nativeLanguage: lang);

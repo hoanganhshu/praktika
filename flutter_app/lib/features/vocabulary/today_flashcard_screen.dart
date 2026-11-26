@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
 import '../../core/theme/meliya_theme.dart';
 import '../../core/widgets/meliya_common.dart';
@@ -15,9 +16,26 @@ class TodayFlashcardScreen extends StatefulWidget {
 
 class _TodayFlashcardScreenState extends State<TodayFlashcardScreen> {
   final TodayFlashcardViewModel _viewModel = TodayFlashcardViewModel();
+  final FlutterTts _tts = FlutterTts();
+
+  @override
+  void initState() {
+    super.initState();
+    _tts.setLanguage('zh-CN');
+    _tts.setSpeechRate(0.45);
+  }
+
+  Future<void> _speakCurrent() async {
+    _viewModel.playAudio();
+    try {
+      await _tts.stop();
+      await _tts.speak(_viewModel.state.currentCard.word);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
+    _tts.stop();
     _viewModel.dispose();
     super.dispose();
   }
@@ -51,7 +69,7 @@ class _TodayFlashcardScreenState extends State<TodayFlashcardScreen> {
                       Column(
                         children: [
                           const Text(
-                            'Cards for today',
+                            'Thẻ ôn tập hôm nay',
                             style: TextStyle(
                               fontSize: 17.5,
                               fontWeight: FontWeight.w700,
@@ -60,7 +78,7 @@ class _TodayFlashcardScreenState extends State<TodayFlashcardScreen> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            '${state.cardsLeft} cards left',
+                            'Còn ${state.cardsLeft} thẻ',
                             style: const TextStyle(
                               fontSize: 13.5,
                               color: MeliyaColors.textSecondary,
@@ -147,7 +165,7 @@ class _TodayFlashcardScreenState extends State<TodayFlashcardScreen> {
                                     backgroundColor: state.isPlayingAudio
                                         ? MeliyaColors.purple
                                         : const Color(0xFF34343C),
-                                    onTap: _viewModel.playAudio,
+                                    onTap: _speakCurrent,
                                   ),
                                 ),
                                 // Center Front / Back Content

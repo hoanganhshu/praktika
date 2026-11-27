@@ -174,6 +174,17 @@ class NativeAvatarSurface(context: Context) : PlatformView {
         }
     }
 
+    /**
+     * Captures the current TextureView bitmap together with ExoPlayer's
+     * playback position in microseconds so cropBoxAt tracks the exact idle
+     * head pose rather than the audio frame index.
+     */
+    fun captureDisplayedFrameWithPts(): Pair<Bitmap, Long>? {
+        val posUs = (player?.currentPosition ?: 0L).coerceAtLeast(0L) * 1_000L
+        val bmp = captureDisplayedFrame() ?: return null
+        return bmp to posUs
+    }
+
 
     /** Ownership of a complete composited source frame moves to this view. */
     fun showProcessedFrame(bitmap: Bitmap) {

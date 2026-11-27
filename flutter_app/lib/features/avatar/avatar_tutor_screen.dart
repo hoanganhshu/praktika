@@ -501,6 +501,12 @@ class _AvatarTutorScreenState extends State<AvatarTutorScreen> {
 
   @override
   void dispose() {
+    unawaited(
+      _avatarChannel.invokeMethod<void>('stopLipSync', {
+        'requestId': _speechSerial,
+        'dispose': true,
+      }),
+    );
     _speech.stop();
     _tts.stop();
     _lipFrameTimer?.cancel();

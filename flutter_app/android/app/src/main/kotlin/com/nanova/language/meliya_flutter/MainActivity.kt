@@ -47,6 +47,113 @@ class MainActivity : FlutterActivity() {
     }
     @Volatile private var nativeAvatarSurface: NativeAvatarSurface? = null
 
+    private data class IdleRenderConfig(
+        val avatarKey: String,
+        val modelPath: String,
+        val resolution: Int,
+        val accelerator: LeoLipSyncRuntime.Accelerator,
+        val frameSkip: Int,
+    )
+    @Volatile private var lastIdleConfig: IdleRenderConfig? = null
+    @Volatile private var idleStopFlag: AtomicBoolean? = null
+
+    private fun ensureSilenceWavFile(): File {
+        val file = File(cacheDir, "leo_idle_silence.wav")
+        if (file.isFile && file.length() > 44L) return file
+        val sampleRate = 24_000
+        val seconds = 10
+        val dataBytes = sampleRate * seconds * 2
+        val totalSize = 36 + dataBytes
+        FileOutputStream(file).use { out ->
+            val header = byteArrayOf(
+                'R'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 'F'.code.toByte(),
+                (totalSize and 0xff).toByte(), ((totalSize ushr 8) and 0xff).toByte(),
+                ((totalSize ushr 16) and 0xff).toByte(), ((totalSize ushr 24) and 0xff).toByte(),
+                'W'.code.toByte(), 'A'.code.toByte(), 'V'.code.toByte(), 'E'.code.toByte(),
+                'f'.code.toByte(), 'm'.code.toByte(), 't'.code.toByte(), ' '.code.toByte(),
+                16, 0, 0, 0,
+                1, 0,
+                1, 0,
+                (sampleRate and 0xff).toByte(), ((sampleRate ushr 8) and 0xff).toByte(),
+                ((sampleRate ushr 16) and 0xff).toByte(), ((sampleRate ushr 24) and 0xff).toByte(),
+                ((sampleRate * 2) and 0xff).toByte(), (((sampleRate * 2) ushr 8) and 0xff).toByte(),
+                (((sampleRate * 2) ushr 16) and 0xff).toByte(), (((sampleRate * 2) ushr 24) and 0xff).toByte(),
+                2, 0,
+                16, 0,
+                'd'.code.toByte(), 'a'.code.toByte(), 't'.code.toByte(), 'a'.code.toByte(),
+                (dataBytes and 0xff).toByte(), ((dataBytes ushr 8) and 0xff).toByte(),
+                ((dataBytes ushr 16) and 0xff).toByte(), ((dataBytes ushr 24) and 0xff).toByte(),
+            )
+            out.write(header)
+            val zeros = ByteArray(8192)
+            var remaining = dataBytes
+            while (remaining > 0) {
+                val chunk = minOf(remaining, zeros.size)
+                out.write(zeros, 0, chunk)
+                remaining -= chunk
+            }
+        }
+        return file
+    }
+
+    private fun startIdleMouthRender() {
+        val cfg = lastIdleConfig ?: return
+        idleStopFlag?.set(true)
+        val stop = AtomicBoolean(false)
+        idleStopFlag = stop
+        renderExecutor.execute {
+            runCatching {
+                val silenceWav = ensureSilenceWavFile()
+                val baseProfile = AvatarCatalog.require(cfg.avatarKey).modelProfiles
+                    .firstOrNull { it.imageSize == cfg.resolution }
+                    ?: AvatarCatalog.require(cfg.avatarKey).modelProfiles.first().copy(
+                        key = "${cfg.avatarKey}_${cfg.resolution}",
+                        imageSize = cfg.resolution,
+                        idleCropAsset = null,
+                    )
+                val renderer = avatarRenderers.getOrPut(cfg.avatarKey) {
+                    LeoLipSyncClipRenderer(applicationContext, cfg.avatarKey)
+                }
+                var globalOffset = 1_000_000
+                runBlocking {
+                    while (!stop.get()) {
+                        val loopStartNs = SystemClock.elapsedRealtimeNanos()
+                        val loopOffset = globalOffset
+                        var maxSeen = 0
+                        renderer.prepareFullFrames(
+                            audioUrl = silenceWav.toURI().toString(),
+                            inputMode = LeoLipSyncClipRenderer.FullFrameInputMode.PRAKTIKA_FRAME,
+                            accelerator = cfg.accelerator,
+                            modelProfile = baseProfile,
+                            downloadedModelPath = cfg.modelPath,
+                            modelFrameSkip = cfg.frameSkip,
+                            persistFrames = false,
+                            targetFrameIndex = {
+                                (((SystemClock.elapsedRealtimeNanos() - loopStartNs) * LIP_FPS) /
+                                    1_000_000_000L).toInt() + 1
+                            },
+                            captureDisplayedFrameWithPts = {
+                                nativeAvatarSurface?.captureDisplayedFrameWithPts()
+                            },
+                            onBitmapReady = { index, _, _, bitmap ->
+                                if (stop.get()) {
+                                    releaseOrRecycleBitmap(bitmap)
+                                } else {
+                                    if (index > maxSeen) maxSeen = index
+                                    nativeAvatarSurface?.showLatestProcessedFrame(
+                                        loopOffset + index, bitmap,
+                                    )
+                                }
+                            },
+                            stopRequested = { stop.get() },
+                        )
+                        globalOffset += maxOf(maxSeen + 1, 240)
+                    }
+                }
+            }
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.platformViewsController.registry.registerViewFactory(
@@ -79,15 +186,20 @@ class MainActivity : FlutterActivity() {
                 if (call.method == "stopLipSync") {
                     val requestId = call.argument<Number>("requestId")?.toInt() ?: 0
                     val preserveVisual = call.argument<Boolean>("preserveVisual") ?: false
+                    val dispose = call.argument<Boolean>("dispose") ?: false
                     renderStops[requestId]?.set(true)
+                    idleStopFlag?.set(true)
                     renderPlaybackStarts.remove(requestId)
                     nativeFrameBuffers.remove(requestId)?.values?.forEach { bitmap ->
                         releaseOrRecycleBitmap(bitmap)
                     }
-                    if (preserveVisual) {
-                        nativeAvatarSurface?.stopSpeechKeepingPresentedFrame()
-                    } else {
-                        nativeAvatarSurface?.clearProcessedFrames()
+                    when {
+                        dispose -> nativeAvatarSurface?.clearProcessedFrames()
+                        preserveVisual -> nativeAvatarSurface?.stopSpeechKeepingPresentedFrame()
+                        else -> {
+                            nativeAvatarSurface?.stopSpeechKeepingPresentedFrame()
+                            startIdleMouthRender()
+                        }
                     }
                     result.success(null)
                     return@setMethodCallHandler
@@ -154,11 +266,22 @@ class MainActivity : FlutterActivity() {
                         result.error("bad_model", "The selected downloaded model is required", null)
                         return@setMethodCallHandler
                     }
-                    // Cooperatively cancel any prior queued/running turn so the single-thread
-                    // renderExecutor is never blocked behind an older utterance.
+                    // Cooperatively cancel any prior queued/running turn and idle render
+                    // so the single-thread renderExecutor is never blocked behind older work.
+                    idleStopFlag?.set(true)
                     renderStops.forEach { (id, flag) ->
                         if (id != requestId) flag.set(true)
                     }
+                    val accelerator = if (acceleratorName == "gpu") {
+                        LeoLipSyncRuntime.Accelerator.GPU_STREAMING
+                    } else LeoLipSyncRuntime.Accelerator.CPU_REFERENCE
+                    lastIdleConfig = IdleRenderConfig(
+                        avatarKey = avatarKey,
+                        modelPath = modelPath,
+                        resolution = resolution,
+                        accelerator = accelerator,
+                        frameSkip = frameSkip,
+                    )
                     renderExecutor.execute {
                         runCatching {
                             runBlocking {
@@ -205,8 +328,8 @@ class MainActivity : FlutterActivity() {
                                     },
                                     // Match the reference TextureView route rather than
                                     // decoding a second copy of the idle MP4 with retriever.
-                                    captureDisplayedFrame = {
-                                        nativeAvatarSurface?.captureDisplayedFrame()
+                                    captureDisplayedFrameWithPts = {
+                                        nativeAvatarSurface?.captureDisplayedFrameWithPts()
                                     },
                                     onBitmapReady = { index, total, durationMs, bitmap ->
                                         // Cancellation is cooperative: the previous

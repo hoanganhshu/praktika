@@ -1,0 +1,187 @@
+dataset_root: C:\Users\ACER\AndroidStudioProjects\Praktika\lina_training\dataset_leo_v4_stable_box_clean
+generator_csv_dir: C:\Users\ACER\AndroidStudioProjects\Praktika\lina_training\dataset_leo_v4_stable_box_neutral_pairs
+audio_encoder_path: C:/Users/ACER/AndroidStudioProjects/Praktika/.apk_analysis/audio_encoder_fp32.tflite
+output_dir: C:\Users\ACER\AndroidStudioProjects\Praktika\leo_training_v2\outputs
+checkpoint_dir: C:\Users\ACER\AndroidStudioProjects\Praktika\leo_training_v2\checkpoints
+audio_embeddings_dir: C:\Users\ACER\AndroidStudioProjects\Praktika\lina_training\character_runs\leo_v6_128\audio_embeddings
+
+sample_rate: 24000
+audio_window_samples: 4800
+audio_hop_samples: 960
+audio_initial_padding_samples: 14400
+fps: 24.0
+num_audio_frames: 16
+audio_embed_dim: 512
+audio_window_type: start
+audio_context_mode: forward
+
+image_size: 128
+image_channels: 3
+image_resize_interp: bilinear
+inference_source_blur_sigma: 0.0
+focus_crop_enabled: false
+focus_crop_x0: 36
+focus_crop_y0: 18
+focus_crop_size: 152
+
+mask_shape: perimeter
+mask_perimeter_feather_pixels: 9
+mask_x0: 34
+mask_y0: 18
+mask_x1: 190
+mask_y1: 124
+mask_center_y_ratio: 0.357
+mask_center_x_ratio: 0.5
+mask_height_ratio: 0.411
+mask_width_ratio: 0.643
+mask_feather_sigma: 6
+mask_fill_mode: zero
+input_mask_mode: none
+input_mask_hard: false
+enforce_mouth_inside_mask: false
+
+mouth_crop_x0: 23
+mouth_crop_y0: 14
+mouth_crop_x1: 105
+mouth_crop_y1: 66
+mouth_crop_size: 64
+
+# Fixed Leo 128px editable lip band (previously 48..83 was on the chin!)
+audio_edit_x0: 23
+audio_edit_y0: 20
+audio_edit_x1: 105
+audio_edit_y1: 62
+
+# Block closed-mouth shortcut from source_detail and encoder skips
+exclude_source_detail_from_lips: true
+exclude_skip_detail_from_lips: true
+skip_lip_exclusion_levels: 3
+source_detail_lip_x0: 23
+source_detail_lip_y0: 20
+source_detail_lip_x1: 105
+source_detail_lip_y1: 62
+source_detail_lip_feather: 3
+
+normalize_pixel_losses: true
+boundary_loss_width: 14
+generator_base_channels: 64
+discriminator_base_channels: 64
+full_discriminator_base_channels: 32
+use_high_frequency_refiner: false
+high_frequency_refiner_channels: 32
+high_frequency_residual_scale: 0.0
+
+generator_variant: tama_compact_v1
+generator_max_fp32_mb: 10.0
+generator_expected_depthwise_ops: 26
+
+# SyncNet
+use_sync_loss: true
+syncnet_visual_frames: 5
+syncnet_negative_offsets:
+- -12
+- -8
+- -5
+- -3
+- 3
+- 5
+- 8
+- 12
+syncnet_checkpoint: C:\Users\ACER\AndroidStudioProjects\Praktika\leo_training_v2\checkpoints\syncnet\syncnet_best.pt
+syncnet_epochs: 5
+syncnet_batch_size: 16
+syncnet_num_workers: 2
+syncnet_lr: 0.0002
+
+# Stage 1
+stage1_epochs: 8
+stage1_batch_size: 4
+stage1_num_workers: 2
+stage1_lr_g: 0.0001
+stage1_lr_scheduler: cosine
+resume_reset_optimizer: true
+freeze_visual_backbone: false
+decoder_trainable_modules: []
+train_high_frequency_refiner_only: false
+use_amp: true
+
+loss_weights:
+  l1: 10.0
+  l1_mouth: 25.0
+  perceptual: 2.0
+  boundary_identity: 20.0
+  detail: 12.0
+  sync: 0.0
+  temporal: 0.5
+  audio_contrastive: 0.0
+  source_preservation: 3.0
+  learned_mask_preservation: 1.0
+  gan: 0.0
+
+sync_weight_schedule:
+  1: 0.0
+  2: 0.05
+  4: 0.12
+  6: 0.15
+
+audio_contrastive_weight_schedule:
+  1: 0.0
+  2: 0.01
+  4: 0.02
+
+detail_match_weight: 0.25
+detail_deficit_weight: 4.0
+detail_mouth_focus_weight: 2.0
+audio_contrastive_margin: 0.05
+
+# Stage 2 (GAN refinement for sharp teeth & inner mouth)
+stage2_init_checkpoint: C:\Users\ACER\AndroidStudioProjects\Praktika\leo_training_v2\checkpoints\stage1\stage1_best.pt
+stage2_epochs: 3
+stage2_batch_size: 4
+stage2_num_workers: 2
+stage2_lr_g: 2.0e-05
+stage2_lr_d: 2.0e-05
+stage2_freeze_visual_backbone: false
+stage2_decoder_trainable_modules: []
+stage2_gan_mouth_weight: 0.002
+stage2_gan_full_weight: 0.0005
+
+loss_weights_stage2:
+  l1: 10.0
+  l1_mouth: 25.0
+  perceptual: 2.0
+  boundary_identity: 20.0
+  detail: 6.0
+  sync: 0.12
+  temporal: 0.5
+  audio_contrastive: 0.02
+  source_preservation: 3.0
+  learned_mask_preservation: 0.0
+  gan: 1.0
+
+temporal_sequence_len: 5
+temporal_sequence_stride: 5
+temporal_loss_weight: 1.0
+
+# Silence closed-mouth anchor (cleanest closed-mouth frame from train split)
+static_source_probability: 0.0
+static_reference_video_id: leo_0049
+static_reference_frame_index: 204
+static_reference_image_path: null
+validation_static_source: false
+silence_anchor_probability: 0.12
+silence_audio_context_path: C:\Users\ACER\AndroidStudioProjects\Praktika\leo_training_v2\silence_audio_context.npy
+
+best_model_sync_weight: 1.0
+best_model_boundary_weight: 2.0
+best_model_detail_weight: 0.5
+best_model_audio_response_weight: 0.35
+best_model_quality_guard: false
+max_psnr_drop_db: 0.5
+max_ssim_drop: 0.005
+max_boundary_increase: 0.0002
+max_detail_increase: 0.0003
+
+export_validate_mae_threshold: 0.01
+export_edge_mae_threshold: 0.05
+inference_crop_scale: 1.0

@@ -217,6 +217,7 @@ class LeoLipSyncClipRenderer(
          * the visual clock in one player instead of opening a second decoder.
          */
         captureDisplayedFrame: (() -> Bitmap?)? = null,
+        captureDisplayedFrameWithPts: (() -> Pair<Bitmap, Long>?)? = null,
     ): PreparedFullClip {
         require(modelFrameSkip >= 1)
         val audioBytes = withContext(Dispatchers.IO) { loadAudio(audioUrl) }
@@ -398,7 +399,9 @@ class LeoLipSyncClipRenderer(
                             val inferenceStartedNs = SystemClock.elapsedRealtimeNanos()
                             val cropStale = lastGeneratedFrameIndex < 0 ||
                                 (frameIndex - lastGeneratedFrameIndex) > 5
-                            if (!hasGeneratedFrame || cropStale || frameIndex % frameGovernor.frameSkip == 0) {
+                            val ranInferenceThisFrame =
+                                !hasGeneratedFrame || cropStale || frameIndex % frameGovernor.frameSkip == 0
+                            if (ranInferenceThisFrame) {
                                 synchronized(audioListLock) {
                                     runtime.fillAudioContextForVideoFrame(
                                         embeddings, frameIndex, audioContext,
@@ -415,9 +418,10 @@ class LeoLipSyncClipRenderer(
                             val inferenceNs = SystemClock.elapsedRealtimeNanos() - inferenceStartedNs
                             frameGovernor.recordInference(inferenceNs)
                             val compositeStartedNs = SystemClock.elapsedRealtimeNanos()
-                            LeoNativeFrameProcessor.compositeNchw(
+                            LeoNativeFrameProcessor.compositeNchwBlended(
                                 full, cropBox.left, cropBox.top, cropBox.size,
                                 modelSide, generatedNchw,
+                                mouthOnly = !ranInferenceThisFrame,
                             )
                             val compositeNs = SystemClock.elapsedRealtimeNanos() - compositeStartedNs
                             // Measure the active route as well.  The prior code only
@@ -499,7 +503,7 @@ class LeoLipSyncClipRenderer(
                                 decodeJob.join()
                             }
                         } else while (index < frameCount && !stopRequested()) {
-                            if (captureDisplayedFrame != null) {
+                            if (captureDisplayedFrame != null || captureDisplayedFrameWithPts != null) {
                                 // AvatarVideoPlayer in the reference schedules
                                 // from the displayed video position and permits
                                 // only two frames of work ahead. It never runs a
@@ -521,17 +525,20 @@ class LeoLipSyncClipRenderer(
                                         index = target.coerceAtMost(frameCount - 1)
                                     }
                                 }
-                                val decoded = withContext(Dispatchers.Main.immediate) {
-                                    captureDisplayedFrame.invoke()
+                                val captured = withContext(Dispatchers.Main.immediate) {
+                                    captureDisplayedFrameWithPts?.invoke()
+                                        ?: captureDisplayedFrame?.invoke()?.let {
+                                            it to (index * 1_000_000L / LeoAvatarContract.FPS)
+                                        }
                                 }
-                                if (decoded == null) {
+                                if (captured == null) {
                                     delay(2)
                                     continue
                                 }
                                 renderDecodedFrame(
                                     index,
-                                    decoded,
-                                    index * 1_000_000L / LeoAvatarContract.FPS,
+                                    captured.first,
+                                    captured.second,
                                 )
                                 index += 1
                                 onProgress(index, frameCount)

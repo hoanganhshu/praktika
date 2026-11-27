@@ -27,6 +27,16 @@ internal object LeoNativeFrameProcessor {
         generated: FloatArray,
     )
 
+    external fun compositeNchwBlended(
+        frame: Bitmap,
+        left: Int,
+        top: Int,
+        size: Int,
+        modelSide: Int,
+        generated: FloatArray,
+        mouthOnly: Boolean,
+    )
+
     /**
      * Composite onto a transparent full-size overlay. The original decoded
      * video remains below it, so the live path avoids copying every source

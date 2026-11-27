@@ -105,6 +105,67 @@ Java_com_nanova_language_meliya_avatar_LeoNativeFrameProcessor_compositeNchw(
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_nanova_language_meliya_avatar_LeoNativeFrameProcessor_compositeNchwBlended(
+    JNIEnv* env, jobject, jobject bitmap, jint left, jint top, jint size,
+    jint modelSide, jfloatArray generated, jboolean mouthOnly) {
+    LockedBitmap frame(env, bitmap);
+    if (!frame.pixels || modelSide <= 0 || size <= 0 || left < 0 || top < 0 ||
+        left + size > int(frame.info.width) || top + size > int(frame.info.height) ||
+        env->GetArrayLength(generated) != 3 * modelSide * modelSide) return;
+    jfloat* src = env->GetFloatArrayElements(generated, nullptr);
+    const int plane = modelSide * modelSide;
+    const float feather = std::max(8.0f, size * 0.08f);
+    const float cx = size * 0.5f;
+    const float cy = size * 0.36f;
+    const float rx = size * 0.36f;
+    const float ry = size * 0.24f;
+    for (int y = 0; y < size; ++y) {
+        auto* row = reinterpret_cast<uint32_t*>(static_cast<uint8_t*>(frame.pixels) +
+                                                (top + y) * frame.info.stride);
+        const float sy = ((y + 0.5f) * modelSide / size) - 0.5f;
+        const int y0 = std::clamp(int(std::floor(sy)), 0, modelSide - 1);
+        const int y1 = std::min(y0 + 1, modelSide - 1);
+        const float ty = sy - std::floor(sy);
+        for (int x = 0; x < size; ++x) {
+            float cov;
+            if (mouthOnly) {
+                const float dx = (x - cx) / rx;
+                const float dy = (y - cy) / ry;
+                const float dist = std::sqrt(dx * dx + dy * dy);
+                if (dist >= 1.0f) continue;
+                cov = std::clamp((1.0f - dist) / 0.35f, 0.0f, 1.0f);
+            } else {
+                const int edge = std::min(std::min(x, y), std::min(size - 1 - x, size - 1 - y));
+                cov = std::clamp(edge / feather, 0.0f, 1.0f);
+            }
+            cov = cov * cov * (3.0f - 2.0f * cov);
+            if (cov <= 0.001f) continue;
+
+            const float sx = ((x + 0.5f) * modelSide / size) - 0.5f;
+            const int x0 = std::clamp(int(std::floor(sx)), 0, modelSide - 1);
+            const int x1 = std::min(x0 + 1, modelSide - 1);
+            const float tx = sx - std::floor(sx);
+            auto sample = [&](int base) {
+                return lerp(lerp(src[base + y0*modelSide+x0], src[base + y0*modelSide+x1], tx),
+                            lerp(src[base + y1*modelSide+x0], src[base + y1*modelSide+x1], tx), ty);
+            };
+            const float sr = std::clamp(sample(0), 0.0f, 255.0f);
+            const float sg = std::clamp(sample(plane), 0.0f, 255.0f);
+            const float sb = std::clamp(sample(2*plane), 0.0f, 255.0f);
+            const uint32_t bg = row[left + x];
+            const float br = channel(bg, 0);
+            const float bg_c = channel(bg, 8);
+            const float bb = channel(bg, 16);
+            const int r = std::clamp(int(std::round(lerp(br, sr, cov))), 0, 255);
+            const int g = std::clamp(int(std::round(lerp(bg_c, sg, cov))), 0, 255);
+            const int b = std::clamp(int(std::round(lerp(bb, sb, cov))), 0, 255);
+            row[left + x] = 0xff000000u | uint32_t(b << 16) | uint32_t(g << 8) | uint32_t(r);
+        }
+    }
+    env->ReleaseFloatArrayElements(generated, src, JNI_ABORT);
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_nanova_language_meliya_avatar_LeoNativeFrameProcessor_compositeNchwFeathered(
     JNIEnv* env, jobject, jobject bitmap, jint left, jint top, jint size,
     jint modelSide, jfloatArray generated, jint featherPx) {
